@@ -89,7 +89,7 @@ RUN echo "=== Standalone output structure ===" && \
 
 # Stage 3: Runner - Production runtime image
 # Minimal image containing only what's needed to run the application
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app
 
 # Disable Next.js telemetry in production runtime
@@ -98,7 +98,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Install dumb-init for proper signal handling
 # dumb-init ensures signals (SIGTERM, SIGINT) are properly forwarded to the Node.js process
 # ffmpeg: provides ffprobe for audiobook chapter extraction (API route); Alpine build is musl-compatible
-RUN apk add --no-cache dumb-init ffmpeg
+RUN apk upgrade --no-cache && apk add --no-cache dumb-init ffmpeg
 
 # Create non-root user for enhanced security
 # Running as non-root user limits potential damage if container is compromised
