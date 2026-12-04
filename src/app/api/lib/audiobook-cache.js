@@ -16,8 +16,8 @@ function getCacheDir() {
   return path.join(process.cwd(), DEFAULT_CACHE_DIR);
 }
 
-function cacheKey(id, fileId) {
-  return `${id}-${fileId}`;
+function cacheKey(owner, id, fileId) {
+  return `${owner}-${id}-${fileId}`;
 }
 
 function safeFilename(key) {
@@ -29,9 +29,9 @@ function safeFilename(key) {
  * @param {string} fileId - File id
  * @returns {Promise<{ title: string, startSeconds: number }[] | null>}
  */
-export async function getChapterCache(id, fileId) {
+export async function getChapterCache(owner, id, fileId) {
   const dir = getCacheDir();
-  const key = cacheKey(id, fileId);
+  const key = cacheKey(owner, id, fileId);
   const file = path.join(dir, safeFilename(key));
   try {
     const data = await fs.readFile(file, 'utf8');
@@ -50,9 +50,9 @@ export async function getChapterCache(id, fileId) {
  * @param {string} fileId
  * @param {{ title: string, startSeconds: number }[]} chapters
  */
-export async function setChapterCache(id, fileId, chapters) {
+export async function setChapterCache(owner, id, fileId, chapters) {
   const dir = getCacheDir();
-  const key = cacheKey(id, fileId);
+  const key = cacheKey(owner, id, fileId);
   const file = path.join(dir, safeFilename(key));
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(

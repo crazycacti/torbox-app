@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
 import http from 'http';
+import { isBackendDisabled, getBackendDisabledResponse } from '@/utils/backendCheck';
 
 const BACKEND_URL = process.env.BACKEND_URL || 'http://torbox-backend:3001';
 
 export async function POST(request) {
+  if (isBackendDisabled()) {
+    return getBackendDisabledResponse('Admin is unavailable');
+  }
   try {
     // Get admin key from header first, then try body if header is not present
     let adminKey = request.headers.get('x-admin-key');

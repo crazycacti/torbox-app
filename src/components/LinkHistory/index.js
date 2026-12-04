@@ -11,6 +11,7 @@ import SearchBar from './components/SearchBar';
 import LinkHistoryTable from './components/LinkHistoryTable';
 import Pagination from './components/Pagination';
 import { useBackendMode } from '@/hooks/useBackendMode';
+import { openExternalUrl } from '@/utils/openExternalUrl';
 
 const LinkHistory = ({ apiKey }) => {
   const t = useTranslations('Common');
@@ -82,7 +83,7 @@ const LinkHistory = ({ apiKey }) => {
   }, []);
 
   const handleOpenLink = useCallback((url) => {
-    window.open(url, '_blank');
+    openExternalUrl(url);
   }, []);
 
   const handleBulkDeleteClick = useCallback(() => {

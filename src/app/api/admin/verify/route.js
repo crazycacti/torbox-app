@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server';
 import http from 'http';
+import { isBackendDisabled, getBackendDisabledResponse } from '@/utils/backendCheck';
 
 const BACKEND_URL = process.env.BACKEND_URL || 'http://torbox-backend:3001';
 
 export async function GET(request) {
+  if (isBackendDisabled()) {
+    return getBackendDisabledResponse('Admin is unavailable');
+  }
   try {
-    const adminKey = request.headers.get('x-admin-key') || 
-                    new URL(request.url).searchParams.get('adminKey');
+    const adminKey = request.headers.get('x-admin-key');
     
     if (!adminKey) {
       return NextResponse.json(
@@ -16,9 +19,6 @@ export async function GET(request) {
     }
 
     const url = new URL(`${BACKEND_URL}/api/admin/verify`);
-    if (adminKey && !request.headers.get('x-admin-key')) {
-      url.searchParams.append('adminKey', adminKey);
-    }
 
     const response = await new Promise((resolve, reject) => {
       const req = http.request(url, {

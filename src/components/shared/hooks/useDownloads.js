@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { NON_RETRYABLE_ERRORS } from '@/components/constants';
 import { retryFetch } from '@/utils/retryFetch';
+import { openExternalUrl } from '@/utils/openExternalUrl';
 
 // Parallel downloads
 const CONCURRENT_DOWNLOADS = 3;
@@ -344,7 +345,7 @@ export function useDownloads(
             }
           }
         } else {
-          window.open(result.data.url, '_blank');
+          openExternalUrl(result.data.url);
         }
 
         // Fetch updated history from backend after single download completes

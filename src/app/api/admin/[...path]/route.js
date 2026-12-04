@@ -1,13 +1,16 @@
 import { NextResponse } from 'next/server';
 import http from 'http';
+import { isBackendDisabled, getBackendDisabledResponse } from '@/utils/backendCheck';
 
 const BACKEND_URL = process.env.BACKEND_URL || 'http://torbox-backend:3001';
 
 async function proxyRequest(request, pathSegments) {
+  if (isBackendDisabled()) {
+    return getBackendDisabledResponse('Admin is unavailable');
+  }
   try {
     const method = request.method;
-    const adminKey = request.headers.get('x-admin-key') || 
-                    new URL(request.url).searchParams.get('adminKey');
+    const adminKey = request.headers.get('x-admin-key');
     
     if (!adminKey) {
       return NextResponse.json(

@@ -204,10 +204,14 @@ class AdminApiClient {
       throw new Error('Admin key not set');
     }
 
-    const downloadUrl = `/api/admin/databases/${authId}/backup/${filename}?adminKey=${encodeURIComponent(adminKey)}`;
-
-    // Return URL for download
-    return downloadUrl;
+    const response = await fetch(
+      `/api/admin/databases/${encodeURIComponent(authId)}/backup/${encodeURIComponent(filename)}`,
+      { headers: { 'x-admin-key': adminKey } }
+    );
+    if (!response.ok) {
+      throw new Error(`Backup download failed with status ${response.status}`);
+    }
+    return URL.createObjectURL(await response.blob());
   }
 
   async vacuumDatabase(authId) {

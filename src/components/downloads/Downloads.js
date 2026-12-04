@@ -41,6 +41,8 @@ import {
 } from '@/utils/userProfile';
 import { useBackendMode } from '@/hooks/useBackendMode';
 
+const NOTIFICATIONS_POLL_INTERVAL_MS = 120000;
+
 export default function Downloads({ apiKey }) {
   const setPauseReason = usePollingPauseStore((state) => state.setPauseReason);
   const isPollingPaused = usePollingPauseStore((state) => state.isPollingPaused);
@@ -280,24 +282,32 @@ export default function Downloads({ apiKey }) {
   const { fetchNotifications: fetchNotificationsStore } = useNotificationsStore();
   useEffect(() => {
     if (apiKey) {
-      // Perform initial fetch
+      let lastFetchAt = Date.now();
       fetchNotificationsStore(apiKey);
 
-      // Set up periodic polling (every 2 minutes)
-      const interval = setInterval(() => {
-        // Check if polling is paused (e.g., video or audio player is open)
-        if (isPollingPaused()) {
+      const pollNotifications = () => {
+        if (document.hidden || isPollingPaused()) {
           return;
         }
-        // Read isPolling from store inside callback to get current value
         const { isPolling } = useNotificationsStore.getState();
         if (isPolling) {
+          lastFetchAt = Date.now();
           fetchNotificationsStore(apiKey);
         }
-      }, 120000); // 2 minutes
+      };
+
+      const interval = setInterval(pollNotifications, NOTIFICATIONS_POLL_INTERVAL_MS);
+
+      const handleVisibilityChange = () => {
+        if (!document.hidden && Date.now() - lastFetchAt >= NOTIFICATIONS_POLL_INTERVAL_MS) {
+          pollNotifications();
+        }
+      };
+      document.addEventListener('visibilitychange', handleVisibilityChange);
 
       return () => {
         clearInterval(interval);
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
       };
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -384,12 +394,14 @@ export default function Downloads({ apiKey }) {
         metadata
       );
       if (result.success && result.data?.url) {
+        const resolvedAssetType =
+          activeType === 'all' ? metadata.item?.assetType || 'torrents' : activeType;
         setAudioPlayerState({
           isOpen: true,
           url: result.data.url,
           itemId,
           fileId: file.id,
-          assetType: activeType,
+          assetType: resolvedAssetType,
           fileName: file.name || file.short_name || 'Audio',
           apiKey,
         });

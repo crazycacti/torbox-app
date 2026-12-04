@@ -157,7 +157,7 @@ export default function CloudUploadManager({ apiKey, setToast }) {
       if (provider && provider.supportsOAuth) {
         // Open OAuth popup for the provider
         const popup = window.open(
-          `/api/integration/oauth/${providerId}?apiKey=${encodeURIComponent(apiKey)}`,
+          `/api/integration/oauth/${encodeURIComponent(providerId)}`,
           'oauth-popup',
           'width=500,height=600,scrollbars=yes,resizable=yes'
         );

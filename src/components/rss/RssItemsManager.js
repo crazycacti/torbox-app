@@ -8,6 +8,7 @@ import Icons from '@/components/icons';
 import Spinner from '@/components/shared/Spinner';
 import Toast from '@/components/shared/Toast';
 import { formatSize } from '@/components/downloads/utils/formatters';
+import { openExternalUrl } from '@/utils/openExternalUrl';
 
 export default function RssItemsManager({ apiKey, setToast }) {
   const t = useTranslations('RssItems');
@@ -126,7 +127,7 @@ export default function RssItemsManager({ apiKey, setToast }) {
   };
 
   const handleOpenLink = (url) => {
-    window.open(url, '_blank', 'noopener,noreferrer');
+    openExternalUrl(url);
   };
 
   // Filter and sort items

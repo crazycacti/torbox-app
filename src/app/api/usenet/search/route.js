@@ -4,11 +4,15 @@ import {
   TORBOX_MANAGER_VERSION,
 } from '@/components/constants';
 
+const BARE_IMDB_ID = /^tt\d{6,}$/i;
+const SEARCH_TIMEOUT_MS = 30000;
+
 export async function GET(req) {
   const headersList = await headers();
   const apiKey = headersList.get('x-api-key');
   const { searchParams } = new URL(req.url);
-  const query = decodeURIComponent(searchParams.get('query'));
+  const rawQuery = searchParams.get('query')?.trim();
+  const query = BARE_IMDB_ID.test(rawQuery || '') ? `imdb:${rawQuery}` : rawQuery;
   const searchUserEngines = searchParams.get('search_user_engines') === 'true';
 
   if (!query) {
@@ -34,7 +38,7 @@ export async function GET(req) {
     let endpoint;
     if (query.startsWith('imdb:')) {
       const imdbId = query.substring(5);
-      endpoint = `${API_SEARCH_BASE}/usenet/imdb:${imdbId}?${params}`;
+      endpoint = `${API_SEARCH_BASE}/usenet/imdb:${encodeURIComponent(imdbId)}?${params}`;
     } else {
       endpoint = `${API_SEARCH_BASE}/usenet/search/${encodeURIComponent(query)}?${params}`;
     }
@@ -44,6 +48,7 @@ export async function GET(req) {
         Authorization: `Bearer ${apiKey}`,
         'User-Agent': `TorBoxManager/${TORBOX_MANAGER_VERSION}`,
       },
+      signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
     });
 
     if (!res.ok) {

@@ -1,10 +1,57 @@
 import { NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import { spawn } from 'child_process';
+import { createHash } from 'crypto';
+import { API_BASE, API_VERSION, TORBOX_MANAGER_VERSION } from '@/components/constants';
 import { getChapterCache, setChapterCache } from '@/app/api/lib/audiobook-cache';
 import { getFfprobePath } from '@/app/api/lib/ffprobe-bootstrap';
 
 const FFPROBE_TIMEOUT_MS = 60000;
+const REQUESTDL_TIMEOUT_MS = 15000;
+const MAX_CONCURRENT_FFPROBE = 2;
+const URL_PATTERN = /https?:\/\/\S+/gi;
+
+const REQUESTDL = {
+  torrents: { path: '/api/torrents/requestdl', idParam: 'torrent_id' },
+  usenet: { path: '/api/usenet/requestdl', idParam: 'usenet_id' },
+  webdl: { path: '/api/webdl/requestdl', idParam: 'web_id' },
+};
+
+let runningFfprobe = 0;
+
+function stripUrls(message) {
+  return (message || '').replace(URL_PATTERN, '<url>');
+}
+
+function cacheOwner(apiKey, assetType) {
+  return createHash('sha256').update(apiKey).digest('hex').slice(0, 32) + '-' + assetType;
+}
+
+async function resolveStreamUrl(apiKey, assetType, id, fileId) {
+  const { path, idParam } = REQUESTDL[assetType];
+  const params = new URLSearchParams({ token: apiKey, [idParam]: id, file_id: fileId });
+  const response = await fetch(`${API_BASE}/${API_VERSION}${path}?${params}`, {
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'User-Agent': `TorBoxManager/${TORBOX_MANAGER_VERSION}`,
+    },
+    signal: AbortSignal.timeout(REQUESTDL_TIMEOUT_MS),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.success !== true || typeof data.data !== 'string') {
+    return { status: response.status === 429 ? 429 : response.ok ? 502 : response.status, error: data.error };
+  }
+  let url;
+  try {
+    url = new URL(data.data);
+  } catch {
+    return { status: 502, error: 'INVALID_LINK' };
+  }
+  if (url.protocol !== 'https:') {
+    return { status: 502, error: 'INVALID_LINK' };
+  }
+  return { url: url.toString() };
+}
 
 /** Classify ffprobe failure for API response. */
 function classifyExtractionError(message) {
@@ -53,17 +100,14 @@ function classifyExtractionError(message) {
 
 /**
  * POST /api/audiobook/chapters
- * Body: { id: string, file_id: string, url: string } — cache key is id+file_id; url is the stream/CDN URL.
- * Requires x-api-key header. URL must be HTTP or HTTPS (self-hosted setups often use localhost or private URLs).
+ * Body: { id, file_id, asset_type }. The stream URL is resolved from TorBox with the caller's key,
+ * so callers can only probe their own files.
  */
 export async function POST(request) {
   const headersList = await headers();
-  const apiKey = headersList.get('x-api-key');
-  if (!apiKey || !apiKey.trim()) {
-    return NextResponse.json(
-      { success: false, error: 'API key is required' },
-      { status: 401 }
-    );
+  const apiKey = headersList.get('x-api-key')?.trim();
+  if (!apiKey) {
+    return NextResponse.json({ success: false, error: 'API key is required' }, { status: 401 });
   }
 
   let body;
@@ -75,56 +119,64 @@ export async function POST(request) {
 
   const id = body.id != null ? String(body.id) : '';
   const fileId = body.file_id != null ? String(body.file_id) : '';
-  const cdnUrl = typeof body.url === 'string' ? body.url.trim() : '';
+  const rawType = typeof body.asset_type === 'string' ? body.asset_type : 'torrents';
+  const assetType = rawType === 'torrent' ? 'torrents' : rawType;
 
-  if (!id || !fileId) {
+  if (!/^\d+$/.test(id) || !/^\d+$/.test(fileId) || !REQUESTDL[assetType]) {
     return NextResponse.json(
-      { success: false, error: 'id and file_id are required' },
-      { status: 400 }
-    );
-  }
-  if (!cdnUrl || !cdnUrl.startsWith('http://') && !cdnUrl.startsWith('https://')) {
-    return NextResponse.json(
-      { success: false, error: 'url must be a valid HTTP(s) URL' },
+      { success: false, error: 'id, file_id and asset_type are required' },
       { status: 400 }
     );
   }
 
-  try {
-    new URL(cdnUrl);
-  } catch {
-    return NextResponse.json(
-      { success: false, error: 'url must be a valid HTTP(s) URL' },
-      { status: 400 }
-    );
-  }
-
-  const cached = await getChapterCache(id, fileId);
+  const owner = cacheOwner(apiKey, assetType);
+  const cached = await getChapterCache(owner, id, fileId);
   if (cached) {
     return NextResponse.json({ chapters: cached, cached: true });
+  }
+
+  if (runningFfprobe >= MAX_CONCURRENT_FFPROBE) {
+    return NextResponse.json(
+      { success: false, error: 'Chapter extraction is busy. Try again shortly.', code: 'BUSY' },
+      { status: 429, headers: { 'Retry-After': '10' } }
+    );
   }
 
   let ffprobePath;
   try {
     ffprobePath = await getFfprobePath();
   } catch (err) {
-    console.error('Audiobook chapters: ffprobe bootstrap failed', err);
+    console.error('Audiobook chapters: ffprobe bootstrap failed', stripUrls(err.message));
     return NextResponse.json(
       {
         success: false,
-        error: 'Chapter extraction unavailable: ' + (err.message || 'ffprobe failed'),
+        error: 'Chapter extraction unavailable',
         code: 'FFPROBE_UNAVAILABLE',
         hint: 'Set FFPROBE_PATH to your ffprobe binary or allow auto-download. See DEPLOYMENT.md.',
-        details: err.message || undefined,
       },
       { status: 503 }
     );
   }
 
+  let resolved;
+  try {
+    resolved = await resolveStreamUrl(apiKey, assetType, id, fileId);
+  } catch {
+    resolved = { status: 502, error: 'TORBOX_UNREACHABLE' };
+  }
+  if (!resolved.url) {
+    return NextResponse.json(
+      { success: false, error: 'Could not get a stream link from TorBox', code: resolved.error },
+      { status: resolved.status }
+    );
+  }
+  const cdnUrl = resolved.url;
+
+  runningFfprobe += 1;
   const result = await new Promise((resolve, reject) => {
     const proc = spawn(
       ffprobePath,
-      ['-v', 'error', '-print_format', 'json', '-show_chapters', cdnUrl],
+      ['-v', 'error', '-protocol_whitelist', 'https,tls,tcp', '-print_format', 'json', '-show_chapters', cdnUrl],
       { stdio: ['ignore', 'pipe', 'pipe'] }
     );
 
@@ -167,7 +219,11 @@ export async function POST(request) {
       clearTimeout(timeout);
       reject(err);
     });
-  }).catch((err) => ({ rawMessage: err.message || 'Chapter extraction failed' }));
+  })
+    .catch((err) => ({ rawMessage: stripUrls(err.message) || 'Chapter extraction failed' }))
+    .finally(() => {
+      runningFfprobe -= 1;
+    });
 
   if (result && result.rawMessage) {
     const msg = result.rawMessage;
@@ -177,19 +233,10 @@ export async function POST(request) {
     }
     const status =
       code === 'ACCESS_DENIED' ? 401 : code === 'FFPROBE_NOT_FOUND' ? 503 : 500;
-    return NextResponse.json(
-      {
-        success: false,
-        error,
-        code,
-        hint,
-        details: msg.length <= 500 ? msg : msg.slice(0, 497) + '...',
-      },
-      { status }
-    );
+    return NextResponse.json({ success: false, error, code, hint }, { status });
   }
 
   const chapters = Array.isArray(result) ? result : [];
-  await setChapterCache(id, fileId, chapters);
+  await setChapterCache(owner, id, fileId, chapters);
   return NextResponse.json({ chapters });
 }

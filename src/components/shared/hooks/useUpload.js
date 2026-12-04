@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { NON_RETRYABLE_ERRORS } from '@/components/constants';
 import { retryFetch } from '@/utils/retryFetch';
 import { useUploaderStore } from '@/store/uploaderStore';
+import { isBackendAvailable } from '@/store/backendModeStore';
 
 // Local storage keys
 const STORAGE_KEY = 'torrent-upload-options';
@@ -389,7 +390,7 @@ export const useUpload = (apiKey, assetType = 'torrents') => {
     const BATCH_THRESHOLD = 10; // Use batch API for 10+ items
 
     // Use batch upload for large batches
-    if (pendingItems.length >= BATCH_THRESHOLD) {
+    if (pendingItems.length >= BATCH_THRESHOLD && isBackendAvailable()) {
       // Mark all as processing
       pendingItems.forEach((item) => {
         const idx = items.findIndex((x) => x === item);

@@ -1,4 +1,6 @@
 import { headers } from 'next/headers';
+import { isBackendDisabled } from '@/utils/backendCheck';
+import { createDownloadDirect } from '@/app/api/lib/torboxCreate';
 import { API_BASE, API_VERSION, TORBOX_MANAGER_VERSION } from '@/components/constants';
 import { safeJsonParse } from '@/utils/safeJsonParse';
 import { getCached, setCached, computeDelta } from '@/app/api/lib/deltaListCache';
@@ -68,10 +70,10 @@ export async function GET(request) {
     };
 
     if (delta && cursor && apiKey) {
-      const cached = getCached(apiKey, CACHE_TYPE);
+      const cached = getCached(apiKey, CACHE_TYPE, cursor);
       if (cached) {
         const deltaResult = computeDelta(cached.data, mergedData.data);
-        const newCursor = setCached(apiKey, CACHE_TYPE, mergedData.data);
+        const newCursor = setCached(apiKey, CACHE_TYPE, mergedData.data, cursor);
         const payload = {
           success: mergedData.success,
           delta: true,
@@ -86,7 +88,7 @@ export async function GET(request) {
     }
 
     if (apiKey) {
-      const newCursor = setCached(apiKey, CACHE_TYPE, mergedData.data);
+      const newCursor = setCached(apiKey, CACHE_TYPE, mergedData.data, cursor);
       return Response.json({ ...mergedData, cursor: newCursor }, { headers: cacheHeaders });
     }
     return Response.json(mergedData, { headers: cacheHeaders });
@@ -113,6 +115,10 @@ export async function POST(request) {
   const headersList = await headers();
   const apiKey = headersList.get('x-api-key');
   const formData = await request.formData();
+
+  if (isBackendDisabled()) {
+    return createDownloadDirect('torrent', apiKey, formData);
+  }
 
   const BACKEND_URL = process.env.BACKEND_URL || 'http://torbox-backend:3001';
 

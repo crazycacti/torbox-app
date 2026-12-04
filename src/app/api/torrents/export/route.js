@@ -9,7 +9,7 @@ import { NextResponse } from 'next/server';
 export async function GET(request) {
   const headersList = await headers();
   const apiKey =
-    headersList.get('x-api-key') || request.nextUrl.searchParams.get('api_key');
+    headersList.get('x-api-key');
   const torrentId = request.nextUrl.searchParams.get('torrent_id');
   const type = request.nextUrl.searchParams.get('type');
 
@@ -36,7 +36,7 @@ export async function GET(request) {
 
   try {
     const response = await fetch(
-      `${API_BASE}/${API_VERSION}/api/torrents/exportdata?torrent_id=${torrentId}&type=${type}`,
+      `${API_BASE}/${API_VERSION}/api/torrents/exportdata?${new URLSearchParams({ torrent_id: torrentId, type })}`,
       {
         headers: {
           Authorization: `Bearer ${apiKey}`,

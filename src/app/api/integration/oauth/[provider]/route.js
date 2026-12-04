@@ -1,20 +1,12 @@
 import { NextResponse } from 'next/server';
-import { headers } from 'next/headers';
 import {
   API_BASE,
   API_VERSION,
   TORBOX_MANAGER_VERSION,
 } from '@/components/constants';
 
-export async function GET(request, { params }) {
+export async function GET(_request, { params }) {
   const { provider } = await params;
-  const { searchParams } = new URL(request.url);
-  const headersList = await headers();
-  const apiKey = searchParams.get('apiKey') || headersList.get('x-api-key');
-
-  // API key is not required for OAuth according to the API docs
-  // but we'll keep it for tracking purposes
-
   // Map our provider IDs to the API's expected format
   // Only these providers support OAuth
   const providerMapping = {

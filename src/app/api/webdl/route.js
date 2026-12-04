@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { API_BASE, API_VERSION, TORBOX_MANAGER_VERSION } from '@/components/constants';
 import { headers } from 'next/headers';
+import { isBackendDisabled } from '@/utils/backendCheck';
+import { createDownloadDirect } from '@/app/api/lib/torboxCreate';
 import { safeJsonParse } from '@/utils/safeJsonParse';
 import { getCached, setCached, computeDelta } from '@/app/api/lib/deltaListCache';
 
@@ -70,10 +72,10 @@ export async function GET(request) {
     };
 
     if (delta && cursor) {
-      const cached = getCached(apiKey, CACHE_TYPE);
+      const cached = getCached(apiKey, CACHE_TYPE, cursor);
       if (cached) {
         const deltaResult = computeDelta(cached.data, mergedData.data);
-        const newCursor = setCached(apiKey, CACHE_TYPE, mergedData.data);
+        const newCursor = setCached(apiKey, CACHE_TYPE, mergedData.data, cursor);
         const payload = {
           success: mergedData.success,
           delta: true,
@@ -87,7 +89,7 @@ export async function GET(request) {
       }
     }
 
-    const newCursor = setCached(apiKey, CACHE_TYPE, mergedData.data);
+    const newCursor = setCached(apiKey, CACHE_TYPE, mergedData.data, cursor);
     return NextResponse.json(
       { ...mergedData, cursor: newCursor },
       { headers: cacheHeaders }
@@ -105,6 +107,10 @@ export async function POST(request) {
 
   if (!apiKey) {
     return NextResponse.json({ success: false, error: 'API key is required' }, { status: 400 });
+  }
+
+  if (isBackendDisabled()) {
+    return createDownloadDirect('webdl', apiKey, await request.formData());
   }
 
   const BACKEND_URL = process.env.BACKEND_URL || 'http://torbox-backend:3001';

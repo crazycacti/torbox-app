@@ -38,11 +38,23 @@ export default function SystemStatusIndicator({ apiKey, className = '' }) {
     performHealthCheck(apiKey);
 
     const interval = setInterval(() => {
-      if (isPollingPaused()) return;
+      if (document.hidden || isPollingPaused()) return;
       performHealthCheck(apiKey);
     }, HEALTH_CHECK_INTERVAL);
 
-    return () => clearInterval(interval);
+    const handleVisibilityChange = () => {
+      if (document.hidden || isPollingPaused()) return;
+      const { lastCheck } = useHealthStore.getState();
+      if (!lastCheck || Date.now() - lastCheck.getTime() >= HEALTH_CHECK_INTERVAL) {
+        performHealthCheck(apiKey);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, [apiKey, performHealthCheck, pollingPaused, isPollingPaused]);
 
   useEffect(() => {

@@ -36,6 +36,7 @@ export default function AudioPlayer({
   fileName,
   itemId,
   fileId,
+  assetType,
   apiKey,
   onClose,
   onRefreshUrl,
@@ -106,7 +107,7 @@ export default function AudioPlayer({
         body: JSON.stringify({
           id: String(itemId),
           file_id: String(fileId),
-          url: audioUrl,
+          asset_type: assetType,
         }),
       });
       const data = await res.json();
@@ -120,7 +121,7 @@ export default function AudioPlayer({
     } finally {
       setChaptersLoading(false);
     }
-  }, [hasChaptersSupport, itemId, fileId, audioUrl, apiKey]);
+  }, [hasChaptersSupport, itemId, fileId, audioUrl, assetType, apiKey]);
 
   useEffect(() => {
     fetchChapters();

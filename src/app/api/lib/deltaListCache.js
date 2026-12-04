@@ -1,19 +1,22 @@
 /**
  * Server-only: in-memory cache and delta computation for torrents/usenet/webdl list proxies.
- * Keyed by apiKey + type; TTL 30 minutes to avoid unbounded growth.
+ * Keyed by a hash of the API key, list type and cursor; TTL 30 minutes and an entry cap.
  * List data is gzip-compressed in memory to reduce RAM usage.
  */
 
-const zlib = require('zlib');
+import zlib from 'zlib';
+import { createHash } from 'crypto';
 
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 const GZIP_LEVEL = 6; // balance of speed vs ratio
+const MAX_ENTRIES = 1000;
 
 /** @type {Map<string, { compressedData: Buffer, cursor: string, lastAccess: number }>} */
 const cache = new Map();
 
-function cacheKey(apiKey, type) {
-  return `${apiKey}:${type}`;
+function cacheKey(apiKey, type, cursor) {
+  const keyHash = createHash('sha256').update(apiKey).digest('hex');
+  return `${keyHash}:${type}:${cursor}`;
 }
 
 function compressData(data) {
@@ -65,8 +68,9 @@ function computeDelta(prevList, currList) {
  * @param {string} type
  * @returns {{ data: Array<object>, cursor: string } | null}
  */
-function getCached(apiKey, type) {
-  const key = cacheKey(apiKey, type);
+function getCached(apiKey, type, cursor) {
+  if (!cursor) return null;
+  const key = cacheKey(apiKey, type, cursor);
   const entry = cache.get(key);
   if (!entry) return null;
   if (Date.now() - entry.lastAccess > CACHE_TTL_MS) {
@@ -84,11 +88,17 @@ function getCached(apiKey, type) {
  * @param {Array<object>} data
  * @returns {string} new cursor
  */
-function setCached(apiKey, type, data) {
-  const key = cacheKey(apiKey, type);
+function setCached(apiKey, type, data, previousCursor) {
   const now = Date.now();
   const cursor = now.toString(36) + Math.random().toString(36).slice(2, 8);
+  const key = cacheKey(apiKey, type, cursor);
   const list = Array.isArray(data) ? data : [];
+  if (previousCursor) {
+    cache.delete(cacheKey(apiKey, type, previousCursor));
+  }
+  while (cache.size >= MAX_ENTRIES) {
+    cache.delete(cache.keys().next().value);
+  }
   cache.set(key, {
     compressedData: compressData(list),
     cursor,
@@ -117,7 +127,7 @@ if (typeof setInterval !== 'undefined') {
   global[INTERVAL_KEY] = setInterval(evictExpired, 5 * 60 * 1000);
 }
 
-module.exports = {
+export {
   computeDelta,
   getCached,
   setCached,
