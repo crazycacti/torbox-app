@@ -122,7 +122,7 @@ export async function POST(request) {
   const rawType = typeof body.asset_type === 'string' ? body.asset_type : 'torrents';
   const assetType = rawType === 'torrent' ? 'torrents' : rawType;
 
-  if (!/^\d+$/.test(id) || !/^\d+$/.test(fileId) || !REQUESTDL[assetType]) {
+  if (!/^\d+$/.test(id) || !/^\d+$/.test(fileId) || !Object.hasOwn(REQUESTDL, assetType)) {
     return NextResponse.json(
       { success: false, error: 'id, file_id and asset_type are required' },
       { status: 400 }
