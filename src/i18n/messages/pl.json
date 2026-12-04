@@ -776,14 +776,13 @@
     "clearFilters": "Wyczyść filtry",
     "clearHistory": "Wyczyść",
     "clearSearch": "Wyczyść wyszukiwanie",
-    "customEngines": "Niestandardowe silniki",
     "episode": "Odcinek",
     "episodePlaceholder": "E01",
     "hideAdvanced": "Ukryj zaawansowane",
     "minSeeders": "Min. seedery",
     "minSize": "Min. rozmiar (GB)",
     "placeholderDownloads": "Szukaj {itemType}...",
-    "placeholderSearch": "Szukaj po tytule lub ID IMDB (np. imdb:tt0133093)...",
+    "placeholderSearch": "Szukaj po tytule lub identyfikatorze IMDb",
     "quality": "Jakość",
     "qualityAll": "Wszystkie jakości",
     "recentSearches": "Ostatnie wyszukiwania",
@@ -793,7 +792,11 @@
     "seasonPlaceholder": "S01",
     "showAdvanced": "Pokaż zaawansowane",
     "year": "Rok",
-    "yearPlaceholder": "2024"
+    "yearPlaceholder": "2024",
+    "exampleTitle": "Tytuł",
+    "exampleImdb": "Identyfikator IMDb",
+    "exampleEpisode": "Odcinek (IMDb:sezon:odcinek)",
+    "exampleAnime": "Identyfikator anime"
   },
   "SearchResults": {
     "actions": {
@@ -804,15 +807,14 @@
       "copyMagnet": "Skopiuj magnet"
     },
     "cachedOnly": "Tylko z cache",
-    "hideTorBoxIndexers": "Ukryj indeksatory TorBox",
     "metadata": {
       "cached": "Cache",
-      "days": "dni"
+      "seeders": "Seederzy"
     },
     "noResults": "Nie znaleziono wyników",
     "results": "{count} wyników",
     "sort": {
-      "age": "Najnowsze",
+      "cached": "Najpierw w pamięci podręcznej",
       "seeders": "Najwięcej seederów",
       "size": "Największy rozmiar"
     },
@@ -824,7 +826,35 @@
       "torrentAdded": "Torrent dodany do TorBox pomyślnie",
       "torrentAddFailed": "Nie udało się dodać torrentu: {error}",
       "uploadSuccess": "Pomyślnie przesłano {count} {type}",
-      "uploadSuccessPlural": "Pomyślnie przesłano {count} {type}s"
+      "uploadSuccessPlural": "Pomyślnie przesłano {count} {type}s",
+      "copyFailed": "Nie udało się skopiować linku."
+    },
+    "types": {
+      "movie": "Film",
+      "series": "Serial"
+    },
+    "kinds": {
+      "torrent": "Torrent",
+      "usenet": "Usenet"
+    },
+    "seasonOption": "Sezon {season}",
+    "episodeOption": "Odcinek {episode}",
+    "back": "Wstecz",
+    "episode": "Odcinek",
+    "findStreams": "Znajdź strumienie",
+    "episodeTag": "S{season} O{episode}",
+    "cacheChecking": "Sprawdzanie pamięci podręcznej TorBox",
+    "cacheFailed": "Nie udało się sprawdzić pamięci podręcznej TorBox.",
+    "noResponse": "Brak odpowiedzi",
+    "skippedLinks": "{count, plural, one {# wynik to bezpośredni link i nie można go dodać do TorBox.} few {# wyniki to bezpośrednie linki i nie można ich dodać do TorBox.} many {# wyników to bezpośrednie linki i nie można ich dodać do TorBox.} other {# wyniku to bezpośrednie linki i nie można ich dodać do TorBox.}}",
+    "noFilteredResults": "Żaden wynik nie pasuje do filtrów.",
+    "showMore": "Pokaż {count} więcej",
+    "errors": {
+      "noAddons": "Dodaj dodatek Stremio, aby wyszukiwać.",
+      "noTitles": "Nie znaleziono tytułów. Spróbuj innej nazwy lub identyfikatora IMDb.",
+      "titleSearchFailed": "Wyszukiwanie tytułów nie odpowiada. Spróbuj identyfikatora IMDb.",
+      "noMatchingAddons": "Żaden z włączonych dodatków nie obsługuje tego typu tytułu.",
+      "addonsFailed": "Twoje dodatki nie odpowiedziały. Spróbuj później."
     }
   },
   "SpeedChart": {
@@ -1041,5 +1071,22 @@
     "hideSensitive": "Ukryj wrażliwe treści",
     "showSensitive": "Pokaż wrażliwe treści",
     "tableView": "Widok tabeli"
+  },
+  "SearchAddons": {
+    "title": "Dodatki",
+    "empty": "Dodaj dodatek Stremio, aby wyszukiwać strumienie.",
+    "toggle": "Używaj {name}",
+    "remove": "Usuń {name}",
+    "urlLabel": "Adres URL manifestu dodatku",
+    "add": "Dodaj",
+    "errors": {
+      "invalid": "Wpisz prawidłowy adres URL dodatku.",
+      "https": "Adres URL dodatku musi zaczynać się od https://.",
+      "manifest": "Adres URL musi kończyć się na /manifest.json.",
+      "no_streams": "Ten dodatek nie udostępnia strumieni.",
+      "duplicate": "Ten dodatek jest już dodany.",
+      "limit": "Usuń dodatek, zanim dodasz kolejny.",
+      "unreachable": "Nie udało się wczytać dodatku. Sprawdź adres URL i spróbuj ponownie."
+    }
   }
 }

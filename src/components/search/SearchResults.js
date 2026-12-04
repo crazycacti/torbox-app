@@ -10,141 +10,211 @@ import { useUpload } from '@/components/shared/hooks/useUpload';
 import Icons from '@/components/icons';
 import { formatSize } from '@/components/downloads/utils/formatters';
 
-const TORBOX_NATIVE_TRACKERS = ['Newznab'];
+const SEED_COUNT_DEFAULT = 3;
+const PAGE_SIZE = 100;
 
-const SORT_OPTIONS = {
-  torrents: [
-    { value: 'seeders', label: 'Most Seeders' },
-    { value: 'size', label: 'Largest Size' },
-    { value: 'age', label: 'Most Recent' },
-  ],
-  usenet: [
-    { value: 'size', label: 'Largest Size' },
-    { value: 'age', label: 'Most Recent' },
-  ],
+const SORTERS = {
+  cached: (a, b) => Number(b.cached) - Number(a.cached) || (b.last_known_seeders || 0) - (a.last_known_seeders || 0),
+  seeders: (a, b) => (b.last_known_seeders || 0) - (a.last_known_seeders || 0),
+  size: (a, b) => (b.size || 0) - (a.size || 0),
 };
 
-export default function SearchResults({ apiKey }) {
-  const { filteredResults, results, loading, error, searchType, clearResults } = useSearchStore();
+function Tag({ children, tone = 'default' }) {
+  const tones = {
+    default: 'bg-surface-alt dark:bg-surface-alt-dark text-primary-text dark:text-primary-text-dark',
+    success: 'bg-label-success-bg dark:bg-label-success-bg-dark text-label-success-text dark:text-label-success-text-dark',
+  };
+  return <span className={`text-xs px-1.5 py-0.5 rounded ${tones[tone]}`}>{children}</span>;
+}
+
+function TitleMatches({ matches, onPick, t }) {
+  return (
+    <ul className="flex flex-col divide-y divide-border dark:divide-border-dark rounded-lg border border-border dark:border-border-dark">
+      {matches.map((match) => (
+        <li key={`${match.type}-${match.id}`}>
+          <button
+            type="button"
+            onClick={() => onPick(match)}
+            className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-surface-hover dark:hover:bg-surface-hover-dark transition-colors"
+          >
+            <div className="min-w-0">
+              <div className="text-sm font-medium text-primary-text dark:text-primary-text-dark truncate">
+                {match.name}
+              </div>
+              {match.year && (
+                <div className="text-xs text-primary-text/60 dark:text-primary-text-dark/60">{match.year}</div>
+              )}
+            </div>
+            <Tag>{t(`types.${match.type}`)}</Tag>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function EpisodePicker({ selected, season, episode, onSeason, onEpisode, onFind, onBack, t }) {
+  const seasonInfo = selected.seasons?.find((s) => s.season === season);
+  const seasonOptions = (selected.seasons?.length ? selected.seasons : [{ season: 1 }]).map((s) => ({
+    value: s.season,
+    label: t('seasonOption', { season: s.season }),
+  }));
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onFind();
+      }}
+      className="flex flex-col gap-3 p-4 rounded-lg border border-border dark:border-border-dark"
+    >
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label={t('back')}
+          className="p-1 text-primary-text/60 dark:text-primary-text-dark/60 hover:text-primary-text dark:hover:text-primary-text-dark"
+        >
+          ←
+        </button>
+        <h2 className="text-base font-semibold text-primary-text dark:text-primary-text-dark truncate">
+          {selected.name}
+        </h2>
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="w-36">
+          <Dropdown options={seasonOptions} value={season} onChange={onSeason} />
+        </div>
+        {seasonInfo?.episodes ? (
+          <div className="w-36">
+            <Dropdown
+              options={Array.from({ length: seasonInfo.episodes }, (_, i) => ({
+                value: String(i + 1),
+                label: t('episodeOption', { episode: i + 1 }),
+              }))}
+              value={episode}
+              onChange={onEpisode}
+            />
+          </div>
+        ) : (
+          <label className="flex flex-col gap-1 text-xs text-primary-text/70 dark:text-primary-text-dark/70">
+            {t('episode')}
+            <input
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              name="episode"
+              value={episode}
+              onChange={(e) => onEpisode(e.target.value)}
+              className="w-24 px-3 py-2 rounded-lg border border-border dark:border-border-dark bg-transparent text-sm text-primary-text dark:text-primary-text-dark focus:outline-none focus:ring-2 focus:ring-accent/20"
+            />
+          </label>
+        )}
+        <button
+          type="submit"
+          className="px-4 py-2 text-sm bg-accent dark:bg-accent-dark text-white rounded-lg hover:bg-accent/90 dark:hover:bg-accent-dark/90 transition-colors"
+        >
+          {t('findStreams')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export default function SearchResults({ apiKey, canUsenet = true }) {
+  const {
+    phase,
+    titleMatches,
+    selected,
+    season,
+    episode,
+    filteredResults,
+    results,
+    loading,
+    error,
+    failedAddons,
+    skippedLinks,
+    resultsVersion,
+    cacheStatus,
+    seasonFilter,
+    episodeFilter,
+    yearFilter,
+    qualityFilter,
+    sizeFilter,
+    seedersFilter,
+    clearResults,
+    pickTitle,
+    setSeason,
+    setEpisode,
+    findEpisodeStreams,
+    backToTitles,
+  } = useSearchStore();
   const { uploadItem } = useUpload(apiKey);
-  const [sortKey, setSortKey] = useState('seeders');
-  const [sortDir, setSortDir] = useState('desc');
+  const [sortKey, setSortKey] = useState('cached');
   const [toast, setToast] = useState(null);
   const [isUploading, setIsUploading] = useState({});
   const [showCachedOnly, setShowCachedOnly] = useState(false);
-  const [addedItems, setAddedItems] = useState([]);
-  const [hideTorBoxIndexers, setHideTorBoxIndexers] = useState(false);
+  const [addedKeys, setAddedKeys] = useState(() => new Set());
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const t = useTranslations('SearchResults');
 
-  // Clear results when API key changes
   useEffect(() => {
     clearResults();
-  }, [apiKey]);
+  }, [apiKey, clearResults]);
 
-  // Update sort key when search type changes
-  useEffect(() => {
-    if (searchType === 'usenet' && sortKey === 'seeders') {
-      setSortKey('age');
-      setSortDir('asc');
-    }
-  }, [searchType, sortKey]);
+  const [pagedFor, setPagedFor] = useState(resultsVersion);
+  if (pagedFor !== resultsVersion) {
+    setPagedFor(resultsVersion);
+    setVisibleCount(PAGE_SIZE);
+  }
 
-  const sortedResults = useMemo(() => {
-    return [...filteredResults].sort((a, b) => {
-      const modifier = sortDir === 'desc' ? -1 : 1;
+  const filtersActive =
+    showCachedOnly ||
+    [seasonFilter, episodeFilter, yearFilter, qualityFilter, sizeFilter, seedersFilter].some(Boolean);
 
-      switch (sortKey) {
-        case 'seeders': {
-          if (searchType === 'usenet') return 0;
-          const aValue = parseInt(a.last_known_seeders || 0, 10);
-          const bValue = parseInt(b.last_known_seeders || 0, 10);
-          return (aValue - bValue) * modifier;
-        }
-        case 'size': {
-          // Size is usually in bytes, so BigInt handles large numbers better
-          const aValue = BigInt(a.size || 0);
-          const bValue = BigInt(b.size || 0);
-          return Number(aValue - bValue) * modifier;
-        }
-        case 'age': {
-          // Remove 'd' from age strings if present
-          const aValue = parseInt(String(a.age).replace('d', '') || 0, 10);
-          const bValue = parseInt(String(b.age).replace('d', '') || 0, 10);
-          return (aValue - bValue) * modifier;
-        }
-        default:
-          return 0;
-      }
-    });
-  }, [filteredResults, sortKey, sortDir, searchType]);
+  const sortOptions = [
+    { value: 'cached', label: t('sort.cached') },
+    { value: 'seeders', label: t('sort.seeders') },
+    { value: 'size', label: t('sort.size') },
+  ];
 
   const displayResults = useMemo(() => {
-    let tempResults = sortedResults;
-    if (hideTorBoxIndexers) {
-      tempResults = tempResults.filter(
-        (t) => !TORBOX_NATIVE_TRACKERS.includes(t.tracker),
-      );
-    }
-    return showCachedOnly ? tempResults.filter((t) => t.cached) : tempResults;
-  }, [sortedResults, showCachedOnly, hideTorBoxIndexers]);
+    let list = filteredResults;
+    if (!canUsenet) list = list.filter((item) => item.kind !== 'usenet');
+    if (showCachedOnly) list = list.filter((item) => item.cached);
+    return [...list].sort(SORTERS[sortKey]);
+  }, [filteredResults, canUsenet, showCachedOnly, sortKey]);
 
   const copyLink = async (item) => {
-    const link = searchType === 'usenet' ? item.nzb : item.magnet;
-    await navigator.clipboard.writeText(link);
-    setToast({
-      message: t(
-        `toast.${searchType === 'usenet' ? 'nzbCopied' : 'magnetCopied'}`,
-      ),
-      type: 'success',
-    });
+    const isUsenet = item.kind === 'usenet';
+    try {
+      await navigator.clipboard.writeText(isUsenet ? item.nzb : item.magnet);
+      setToast({ message: t(`toast.${isUsenet ? 'nzbCopied' : 'magnetCopied'}`), type: 'success' });
+    } catch {
+      setToast({ message: t('toast.copyFailed'), type: 'error' });
+    }
   };
 
   const handleUpload = async (item) => {
+    const isUsenet = item.kind === 'usenet';
     setIsUploading((prev) => ({ ...prev, [item.hash]: true }));
     try {
-      let result;
-      if (searchType === 'usenet') {
-        const uploadData = {
-          type: 'usenet',
-          data: item.nzb,
-          asQueued: false,
-        };
-        
-        // Only add name for TorBox API search results - removed a ! before item.nzb
-        if (item.nzb.includes('api')) {
-          uploadData.name = item.raw_title;
-        }
-        
-        result = await uploadItem(uploadData);
-      } else {
-        result = await uploadItem({
-          type: 'magnet',
-          data: item.magnet,
-          name: item.raw_title,
-          seed: 3,
-          allowZip: true,
-          asQueued: false,
-        });
-      }
-
-      if (!result.success) {
-        throw new Error(result.error);
-      }
-
-      setAddedItems((prev) => [...prev, item]);
-
-      setToast({
-        message: t(
-          `toast.${searchType === 'usenet' ? 'nzbAdded' : 'torrentAdded'}`,
-        ),
-        type: 'success',
-      });
+      const result = isUsenet
+        ? await uploadItem({ type: 'usenet', data: item.nzb, name: item.raw_title, asQueued: false })
+        : await uploadItem({
+            type: 'magnet',
+            data: item.magnet,
+            name: item.raw_title,
+            seed: SEED_COUNT_DEFAULT,
+            allowZip: true,
+            asQueued: false,
+          });
+      if (!result.success) throw new Error(result.detail || result.error);
+      setAddedKeys((prev) => new Set(prev).add(item.hash));
+      setToast({ message: t(`toast.${isUsenet ? 'nzbAdded' : 'torrentAdded'}`), type: 'success' });
     } catch (err) {
       setToast({
-        message: t(
-          `toast.${searchType === 'usenet' ? 'nzbAddFailed' : 'torrentAddFailed'}`,
-          { error: err.message },
-        ),
+        message: t(`toast.${isUsenet ? 'nzbAddFailed' : 'torrentAddFailed'}`, { error: err.message }),
         type: 'error',
       });
     } finally {
@@ -152,216 +222,168 @@ export default function SearchResults({ apiKey }) {
     }
   };
 
-  const handleSortChange = (newSortKey) => {
-    setSortKey(newSortKey);
-  };
-
-  if (!results.length && !loading && !error) return null;
+  const showStreams = phase === 'streams' && !loading;
 
   return (
-    <div>
-      {results.length > 0 && (
-        <>
-          {/* Search results actions */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 py-4">
-            <div className="flex items-center gap-4">
-              <h2 className="text-lg md:text-xl font-semibold text-primary-text dark:text-primary-text-dark">
-                {t('results', { count: displayResults.length })}
-              </h2>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="flex items-center gap-2 cursor-pointer order-2 md:order-1">
-                <span className="flex items-center gap-1 text-sm text-primary-text/70 dark:text-primary-text-dark/70 whitespace-nowrap">
-                  <svg
-                    className="w-4 h-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M13 10V3L4 14h7v7l9-11h-7z"
-                    />
-                  </svg>
-                  {t('cachedOnly')}
-                </span>
+    <div className="flex flex-col gap-4 py-4">
+      {phase === 'titles' && titleMatches.length > 0 && (
+        <TitleMatches matches={titleMatches} onPick={pickTitle} t={t} />
+      )}
 
-                <div
-                  className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors
-                      ${
-                        showCachedOnly
-                          ? 'bg-accent dark:bg-accent-dark'
-                          : 'bg-border dark:bg-border-dark'
-                      }`}
-                  onClick={() => setShowCachedOnly(!showCachedOnly)}
-                >
-                  <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform
-                        ${showCachedOnly ? 'translate-x-4' : 'translate-x-1'}`}
-                  />
-                </div>
-              </label>
+      {phase === 'episode' && selected && (
+        <EpisodePicker
+          selected={selected}
+          season={season}
+          episode={episode}
+          onSeason={setSeason}
+          onEpisode={setEpisode}
+          onFind={findEpisodeStreams}
+          onBack={backToTitles}
+          t={t}
+        />
+      )}
 
-              {/* Hide TorBox Trackers */}
-              {searchType === 'usenet' && (
-                <label className="flex items-center gap-2">
-                  <span className="flex items-center gap-1 text-sm text-primary-text/70 dark:text-primary-text-dark/70">
-                    <Icons.EyeOff />
-                    {t('hideTorBoxIndexers')}
-                  </span>
+      {phase === 'streams' && selected && (
+        <div className="flex items-center gap-2">
+          {titleMatches.length > 0 && (
+            <button
+              type="button"
+              onClick={backToTitles}
+              aria-label={t('back')}
+              className="p-1 text-primary-text/60 dark:text-primary-text-dark/60 hover:text-primary-text dark:hover:text-primary-text-dark"
+            >
+              ←
+            </button>
+          )}
+          <h2 className="text-base font-semibold text-primary-text dark:text-primary-text-dark truncate">
+            {selected.name}
+          </h2>
+          {selected.mediaId?.includes(':') && selected.type === 'series' && (
+            <Tag>{t('episodeTag', { season, episode })}</Tag>
+          )}
+        </div>
+      )}
 
-                  <div
-                    className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer
-              ${
-                hideTorBoxIndexers
-                  ? 'bg-accent dark:bg-accent-dark'
-                  : 'bg-border dark:bg-border-dark'
-              }`}
-                    onClick={() => setHideTorBoxIndexers(!hideTorBoxIndexers)}
-                  >
-                    <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform
-                ${hideTorBoxIndexers ? 'translate-x-4' : 'translate-x-1'}`}
-                    />
-                  </div>
-                </label>
-              )}
-
-              <div className="flex items-center gap-2 flex-1 md:flex-none order-1 md:order-2">
-                <Dropdown
-                  options={SORT_OPTIONS[searchType]}
-                  value={sortKey}
-                  onChange={handleSortChange}
-                  className="w-full md:w-40"
-                />
-                <button
-                  onClick={() =>
-                    setSortDir(sortDir === 'desc' ? 'asc' : 'desc')
-                  }
-                  className="p-2 hover:text-accent dark:hover:text-accent-dark hover:bg-surface-alt-hover dark:hover:bg-surface-alt-hover-dark rounded-lg transition-colors shrink-0"
-                >
-                  {sortDir === 'desc' ? '↓' : '↑'}
-                </button>
-              </div>
-            </div>
+      {showStreams && results.length > 0 && (
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex flex-col">
+            <span className="text-lg font-semibold text-primary-text dark:text-primary-text-dark">
+              {t('results', { count: displayResults.length })}
+            </span>
+            {cacheStatus === 'checking' && (
+              <span className="text-xs text-primary-text/60 dark:text-primary-text-dark/60">{t('cacheChecking')}</span>
+            )}
+            {cacheStatus === 'failed' && (
+              <span className="text-xs text-amber-600 dark:text-amber-400">{t('cacheFailed')}</span>
+            )}
           </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-sm text-primary-text/70 dark:text-primary-text-dark/70">
+              <Icons.Bolt />
+              {t('cachedOnly')}
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showCachedOnly}
+                aria-label={t('cachedOnly')}
+                onClick={() => setShowCachedOnly(!showCachedOnly)}
+                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                  showCachedOnly ? 'bg-accent dark:bg-accent-dark' : 'bg-border dark:bg-border-dark'
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                    showCachedOnly ? 'translate-x-4' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </label>
+            <Dropdown options={sortOptions} value={sortKey} onChange={setSortKey} className="w-40" />
+          </div>
+        </div>
+      )}
 
-          {/* Search results list */}
-          <div className="space-y-4">
-            {displayResults.map((item) => (
-              <div
+      {showStreams && failedAddons.length > 0 && !error && (
+        <div role="status" className="flex flex-wrap items-center gap-2 text-sm text-amber-600 dark:text-amber-400">
+          {t('noResponse')}
+          {failedAddons.map((name) => (
+            <Tag key={name}>{name}</Tag>
+          ))}
+        </div>
+      )}
+
+      {showStreams && skippedLinks > 0 && (
+        <p role="status" className="text-sm text-primary-text/70 dark:text-primary-text-dark/70">
+          {t('skippedLinks', { count: skippedLinks })}
+        </p>
+      )}
+
+      {showStreams && displayResults.length > 0 && (
+        <ul className="flex flex-col gap-3">
+          {displayResults.slice(0, visibleCount).map((item) => {
+            const added = addedKeys.has(item.hash);
+            const uploading = Boolean(isUploading[item.hash]);
+            return (
+              <li
                 key={item.hash}
-                className="p-4 rounded-lg border border-border dark:border-border-dark 
-                         bg-surface dark:bg-surface-dark
-                         hover:bg-surface-hover dark:hover:bg-surface-hover-dark space-y-3"
+                className="p-4 rounded-lg border border-border dark:border-border-dark bg-surface dark:bg-surface-dark flex flex-col gap-3"
               >
                 <div className="flex flex-col gap-2">
+                  <h3 className="text-sm md:text-base font-medium text-primary-text dark:text-primary-text-dark break-all">
+                    {item.raw_title}
+                  </h3>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-lg font-medium dark:text-white">
-                      {item.raw_title || item.title}
-                    </h3>
-                    {item.title_parsed_data && (
-                      <div className="flex items-center gap-2 text-xs">
-                        <span
-                          className="bg-surface-alt dark:bg-surface-alt-dark 
-                                       text-primary-text dark:text-primary-text-dark 
-                                       px-1.5 py-0.5 rounded"
-                        >
-                          {item.title_parsed_data.resolution}
-                        </span>
-                        {item.title_parsed_data.quality && (
-                          <span className="bg-surface-alt dark:bg-surface-alt-dark text-primary-text dark:text-primary-text-dark px-1.5 py-0.5 rounded">
-                            {item.title_parsed_data.quality}
-                          </span>
-                        )}
-                        {item.title_parsed_data.year && (
-                          <span className="bg-surface-alt dark:bg-surface-alt-dark text-primary-text dark:text-primary-text-dark px-1.5 py-0.5 rounded">
-                            {item.title_parsed_data.year}
-                          </span>
-                        )}
-                      </div>
-                    )}
+                    <Tag>{t(`kinds.${item.kind}`)}</Tag>
+                    {item.title_parsed_data.resolution && <Tag>{item.title_parsed_data.resolution}</Tag>}
+                    {item.title_parsed_data.quality && <Tag>{item.title_parsed_data.quality}</Tag>}
+                    {item.cached && <Tag tone="success">{t('metadata.cached')}</Tag>}
+                    {item.sources.map((source) => (
+                      <Tag key={source}>{source}</Tag>
+                    ))}
                   </div>
                 </div>
 
-                <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-                  <div className="flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400">
-                    <div className="flex items-center gap-1.5">
-                      <Icons.Layers />
-                      {formatSize(item.size)}
-                    </div>
-                    {searchType === 'torrents' && (
-                      <div className="flex items-center gap-1.5">
+                <div className="flex flex-col md:flex-row justify-between md:items-center gap-3">
+                  <div className="flex items-center gap-4 text-sm text-primary-text/70 dark:text-primary-text-dark/70">
+                    {item.size > 0 && (
+                      <span className="flex items-center gap-1.5">
+                        <Icons.Layers />
+                        {formatSize(item.size)}
+                      </span>
+                    )}
+                    {item.last_known_seeders != null && (
+                      <span className="flex items-center gap-1.5" aria-label={t('metadata.seeders')}>
                         <Icons.UpArrow />
                         {item.last_known_seeders}
-                        {item.last_known_peers > 0 &&
-                          ` / ${item.last_known_peers}`}
-                      </div>
-                    )}
-                    <div className="flex items-center gap-1.5">
-                      <Icons.Clock />
-                      {String(item.age).replace('d', ` ${t('metadata.days')}`)}
-                    </div>
-                    {item.tracker && item.tracker !== 'Unknown' && (
-                      <div className="flex items-center gap-1.5">
-                        <Icons.Tracker />
-                        {item.tracker}
-                      </div>
-                    )}
-                    {item.cached && (
-                      <span className="text-green-600 dark:text-green-400 flex items-center gap-1.5">
-                        <Icons.Bolt />
-                        {t('metadata.cached')}
                       </span>
                     )}
                   </div>
-
-                  <div className="flex items-center gap-4">
-                    {/* Show copy button if search type is torrents or usenet and not a native tracker */}
-                    {(searchType === 'torrents' ||
-                      (searchType === 'usenet' &&
-                        !TORBOX_NATIVE_TRACKERS.includes(item.tracker))) && (
-                      <button
-                        onClick={() => copyLink(item)}
-                        className="shrink-0 px-3 py-1 text-sm bg-accent hover:bg-accent/90 
-                              dark:bg-accent-dark dark:hover:bg-accent-dark/90
-                              text-white rounded-md transition-colors"
-                      >
-                        {t(
-                          `actions.${searchType === 'usenet' ? 'copyLink' : 'copyMagnet'}`,
-                        )}
-                      </button>
-                    )}
-
+                  <div className="flex items-center gap-3">
                     <button
-                      onClick={() => handleUpload(item)}
-                      disabled={
-                        isUploading[item.hash] ||
-                        addedItems.some(
-                          (addedItem) => addedItem.hash === item.hash,
-                        )
-                      }
-                      className={`shrink-0 px-3 py-1 text-sm text-white rounded-md transition-colors
-                        ${
-                          isUploading[item.hash]
-                            ? 'bg-gray-400 dark:bg-gray-600 cursor-not-allowed'
-                            : addedItems.some(
-                                  (addedItem) => addedItem.hash === item.hash,
-                                )
-                              ? 'bg-label-default-text dark:bg-label-default-text-dark cursor-not-allowed'
-                              : 'bg-label-success-text dark:bg-label-success-text-dark hover:bg-label-success-text/90 dark:hover:bg-label-success-text-dark/90'
-                        }`}
+                      type="button"
+                      onClick={() => copyLink(item)}
+                      className="shrink-0 px-3 py-1 text-sm border border-border dark:border-border-dark rounded-md text-primary-text dark:text-primary-text-dark hover:bg-surface-hover dark:hover:bg-surface-hover-dark transition-colors"
                     >
-                      {isUploading[item.hash] ? (
+                      {t(`actions.${item.kind === 'usenet' ? 'copyLink' : 'copyMagnet'}`)}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleUpload(item)}
+                      disabled={uploading || added}
+                      className={`shrink-0 px-3 py-1 text-sm text-white rounded-md transition-colors ${
+                        uploading
+                          ? 'bg-gray-400 dark:bg-gray-600 cursor-not-allowed'
+                          : added
+                            ? 'bg-label-default-text dark:bg-label-default-text-dark cursor-not-allowed'
+                            : 'bg-accent dark:bg-accent-dark hover:bg-accent/90 dark:hover:bg-accent-dark/90'
+                      }`}
+                    >
+                      {uploading ? (
                         <span className="flex items-center gap-2">
                           <Spinner size="sm" className="text-white" />
                           {t('actions.adding')}
                         </span>
-                      ) : addedItems.some(
-                          (addedItem) => addedItem.hash === item.hash,
-                        ) ? (
+                      ) : added ? (
                         t('actions.added')
                       ) : (
                         t('actions.addToTorBox')
@@ -369,37 +391,45 @@ export default function SearchResults({ apiKey }) {
                     </button>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        </>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {showStreams && displayResults.length > visibleCount && (
+        <button
+          type="button"
+          onClick={() => setVisibleCount(visibleCount + PAGE_SIZE)}
+          className="self-center px-4 py-2 text-sm border border-border dark:border-border-dark rounded-lg text-primary-text dark:text-primary-text-dark hover:bg-surface-hover dark:hover:bg-surface-hover-dark transition-colors"
+        >
+          {t('showMore', { count: Math.min(PAGE_SIZE, displayResults.length - visibleCount) })}
+        </button>
+      )}
+
+      {showStreams && !error && results.length > 0 && displayResults.length === 0 && (
+        <p className="text-center text-sm text-primary-text/70 dark:text-primary-text-dark/70">
+          {t(filtersActive ? 'noFilteredResults' : 'noResults')}
+        </p>
+      )}
+
+      {showStreams && !error && results.length === 0 && (
+        <p className="text-center text-sm text-primary-text/70 dark:text-primary-text-dark/70">{t('noResults')}</p>
       )}
 
       {error && (
-        <div className="text-center py-4 text-red-500 dark:text-red-400">
-          {error}
+        <p role="alert" className="text-center text-sm text-red-500 dark:text-red-400">
+          {t(`errors.${error}`)}
+        </p>
+      )}
+
+      {loading && (
+        <div className="flex justify-center py-4">
+          <Spinner size="md" className="text-accent dark:text-accent-dark" />
         </div>
       )}
 
-      {!results.length && !loading && !error && (
-        <div className="text-center py-4">
-          <h2 className="text-xl font-semibold">{t('noResults')}</h2>
-        </div>
-      )}
-
-      {loading && !results.length && (
-        <div className="text-center py-4">
-          <Spinner size="md" className="text-blue-500" />
-        </div>
-      )}
-
-      {toast && (
-        <Toast
-          message={toast.message}
-          type={toast.type}
-          onClose={() => setToast(null)}
-        />
-      )}
+      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
     </div>
   );
 }

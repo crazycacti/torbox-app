@@ -776,14 +776,13 @@
     "clearFilters": "Filter löschen",
     "clearHistory": "Löschen",
     "clearSearch": "Suche löschen ",
-    "customEngines": "Benutzerdefinierte Suchmaschinen",
     "episode": "Episode",
     "episodePlaceholder": "E01",
     "hideAdvanced": "Erweitert ausblenden",
     "minSeeders": "Min. Seeder",
     "minSize": "Min. Größe (GB)",
     "placeholderDownloads": "Suche {itemType}...",
-    "placeholderSearch": "Suche nach Titel oder IMDB ID (z.B. imdb:tt0133093)...",
+    "placeholderSearch": "Nach Titel oder IMDb-ID suchen",
     "quality": "Qualität",
     "qualityAll": "Alle Qualitäten",
     "recentSearches": "Letzte Suchen",
@@ -793,7 +792,11 @@
     "seasonPlaceholder": "S01",
     "showAdvanced": "Erweitert anzeigen",
     "year": "Jahr",
-    "yearPlaceholder": "2024"
+    "yearPlaceholder": "2024",
+    "exampleTitle": "Titel",
+    "exampleImdb": "IMDb-ID",
+    "exampleEpisode": "Folge (IMDb-ID:Staffel:Folge)",
+    "exampleAnime": "Anime-ID"
   },
   "SearchResults": {
     "actions": {
@@ -804,17 +807,16 @@
       "copyMagnet": "Magnet kopieren"
     },
     "cachedOnly": "Nur zwischengespeichert",
-    "hideTorBoxIndexers": "TorBox-Indexer ausblenden",
     "metadata": {
       "cached": "Zwischengespeichert",
-      "days": "Tage"
+      "seeders": "Seeder"
     },
     "noResults": "Keine Ergebnisse gefunden ",
     "results": "{count} Ergebnisse",
     "sort": {
-      "age": "Neueste",
-      "Seeders": "Die meisten Seeders ",
-      "size": "Größte Größe"
+      "cached": "Gecachte zuerst",
+      "seeders": "Meiste Seeder",
+      "size": "Größte zuerst"
     },
     "toast": {
       "magnetCopied": "Magnet-Link in Zwischenablage kopiert",
@@ -824,7 +826,35 @@
       "torrentAdded": "Torrent erfolgreich zu TorBox hinzugefügt",
       "torrentAddFailed": "Fehlgeschlagenes Hinzufügen von Torrent: {error}",
       "uploadSuccess": "Erfolgreich hochgeladen {count} {type}",
-      "uploadSuccessPlural": "Erfolgreich hochgeladen {count} {type}s"
+      "uploadSuccessPlural": "Erfolgreich hochgeladen {count} {type}s",
+      "copyFailed": "Der Link konnte nicht kopiert werden."
+    },
+    "types": {
+      "movie": "Film",
+      "series": "Serie"
+    },
+    "kinds": {
+      "torrent": "Torrent",
+      "usenet": "Usenet"
+    },
+    "seasonOption": "Staffel {season}",
+    "episodeOption": "Folge {episode}",
+    "back": "Zurück",
+    "episode": "Folge",
+    "findStreams": "Streams suchen",
+    "episodeTag": "S{season} E{episode}",
+    "cacheChecking": "TorBox-Cache wird geprüft",
+    "cacheFailed": "Der TorBox-Cache konnte nicht geprüft werden.",
+    "noResponse": "Keine Antwort",
+    "skippedLinks": "{count, plural, one {# Ergebnis ist ein direkter Link und kann nicht zu TorBox hinzugefügt werden.} other {# Ergebnisse sind direkte Links und können nicht zu TorBox hinzugefügt werden.}}",
+    "noFilteredResults": "Keine Ergebnisse passen zu den Filtern.",
+    "showMore": "{count} weitere anzeigen",
+    "errors": {
+      "noAddons": "Füge ein Stremio-Addon hinzu, um zu suchen.",
+      "noTitles": "Keine Titel gefunden. Versuche einen anderen Namen oder eine IMDb-ID.",
+      "titleSearchFailed": "Die Titelsuche antwortet nicht. Versuche eine IMDb-ID.",
+      "noMatchingAddons": "Keines deiner aktiven Addons deckt diesen Titeltyp ab.",
+      "addonsFailed": "Deine Addons haben nicht geantwortet. Versuche es später erneut."
     }
   },
   "SpeedChart": {
@@ -1041,5 +1071,22 @@
     "hideSensitive": "Vertraulichen Inhalt ausblenden ",
     "showSensitive": "Vertraulichen Inhalt anzeigen",
     "tableView": "Tabellenansicht"
+  },
+  "SearchAddons": {
+    "title": "Addons",
+    "empty": "Füge ein Stremio-Addon hinzu, um nach Streams zu suchen.",
+    "toggle": "{name} verwenden",
+    "remove": "{name} entfernen",
+    "urlLabel": "Manifest-URL des Addons",
+    "add": "Hinzufügen",
+    "errors": {
+      "invalid": "Gib eine gültige Addon-URL ein.",
+      "https": "Die Addon-URL muss mit https:// beginnen.",
+      "manifest": "Die URL muss auf /manifest.json enden.",
+      "no_streams": "Dieses Addon liefert keine Streams.",
+      "duplicate": "Dieses Addon ist bereits hinzugefügt.",
+      "limit": "Entferne ein Addon, bevor du ein weiteres hinzufügst.",
+      "unreachable": "Das Addon konnte nicht geladen werden. Prüfe die URL und versuche es erneut."
+    }
   }
 }

@@ -776,14 +776,13 @@
     "clearFilters": "Limpiar filtros",
     "clearHistory": "Limpiar",
     "clearSearch": "Borrar búsqueda",
-    "customEngines": "Motores personalizados",
     "episode": "Episodio",
     "episodePlaceholder": "E01",
     "hideAdvanced": "Ocultar avanzado",
     "minSeeders": "Seeders min.",
     "minSize": "Tamaño min. (GB)",
     "placeholderDownloads": "Buscar {itemType}...",
-    "placeholderSearch": "Buscar por título o IMDB ID (e.g. imdb:tt0133093)...",
+    "placeholderSearch": "Buscar por título o ID de IMDb",
     "quality": "Calidad",
     "qualityAll": "Todas las calidades",
     "recentSearches": "Búsquedas recientes",
@@ -793,7 +792,11 @@
     "seasonPlaceholder": "S01",
     "showAdvanced": "Mostrar avanzado",
     "year": "Año",
-    "yearPlaceholder": "2024"
+    "yearPlaceholder": "2024",
+    "exampleTitle": "Título",
+    "exampleImdb": "ID de IMDb",
+    "exampleEpisode": "Episodio (ID de IMDb:temporada:episodio)",
+    "exampleAnime": "ID de anime"
   },
   "SearchResults": {
     "actions": {
@@ -804,17 +807,16 @@
       "copyMagnet": "Copiar imán"
     },
     "cachedOnly": "Solo en caché",
-    "hideTorBoxIndexers": "Ocultar indexadores de TorBox",
     "metadata": {
       "cached": "Caché",
-      "days": "días"
+      "seeders": "Seeders"
     },
     "noResults": "No se han encontrado resultados",
     "results": "{count} resultados",
     "sort": {
-      "age": "El más reciente",
-      "seeders": "La mayoría de los seeders",
-      "size": "El tamaño más grande"
+      "cached": "En caché primero",
+      "seeders": "Más seeders",
+      "size": "Mayor tamaño"
     },
     "toast": {
       "magnetCopied": "Enlace magnético copiado al portapapeles",
@@ -824,7 +826,35 @@
       "torrentAdded": "Torrent añadido a TorBox correctamente",
       "torrentAddFailed": "Error al añadir torrent: {error}",
       "uploadSuccess": "Cargado {count} {type}",
-      "uploadSuccessPlural": "Cargado {count} {type}s"
+      "uploadSuccessPlural": "Cargado {count} {type}s",
+      "copyFailed": "No se pudo copiar el enlace."
+    },
+    "types": {
+      "movie": "Película",
+      "series": "Serie"
+    },
+    "kinds": {
+      "torrent": "Torrent",
+      "usenet": "Usenet"
+    },
+    "seasonOption": "Temporada {season}",
+    "episodeOption": "Episodio {episode}",
+    "back": "Atrás",
+    "episode": "Episodio",
+    "findStreams": "Buscar streams",
+    "episodeTag": "T{season} E{episode}",
+    "cacheChecking": "Comprobando la caché de TorBox",
+    "cacheFailed": "No se pudo comprobar la caché de TorBox.",
+    "noResponse": "Sin respuesta",
+    "skippedLinks": "{count, plural, one {# resultado es un enlace directo y no se puede añadir a TorBox.} other {# resultados son enlaces directos y no se pueden añadir a TorBox.}}",
+    "noFilteredResults": "Ningún resultado coincide con los filtros.",
+    "showMore": "Mostrar {count} más",
+    "errors": {
+      "noAddons": "Añade un complemento de Stremio para buscar.",
+      "noTitles": "No se encontraron títulos. Prueba otro nombre o un ID de IMDb.",
+      "titleSearchFailed": "La búsqueda de títulos no responde. Prueba con un ID de IMDb.",
+      "noMatchingAddons": "Ninguno de tus complementos activos cubre este tipo de título.",
+      "addonsFailed": "Tus complementos no respondieron. Inténtalo más tarde."
     }
   },
   "SpeedChart": {
@@ -1041,5 +1071,22 @@
     "hideSensitive": "Ocultar contenido sensible",
     "showSensitive": "Mostrar contenido sensible",
     "tableView": "Vista de tabla"
+  },
+  "SearchAddons": {
+    "title": "Complementos",
+    "empty": "Añade un complemento de Stremio para buscar streams.",
+    "toggle": "Usar {name}",
+    "remove": "Quitar {name}",
+    "urlLabel": "URL del manifiesto del complemento",
+    "add": "Añadir",
+    "errors": {
+      "invalid": "Introduce una URL de complemento válida.",
+      "https": "La URL del complemento debe empezar por https://.",
+      "manifest": "La URL debe terminar en /manifest.json.",
+      "no_streams": "Este complemento no ofrece streams.",
+      "duplicate": "Este complemento ya está añadido.",
+      "limit": "Quita un complemento antes de añadir otro.",
+      "unreachable": "No se pudo cargar el complemento. Revisa la URL e inténtalo de nuevo."
+    }
   }
 }

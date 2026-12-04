@@ -793,14 +793,13 @@
     "clearFilters": "Clear Filters",
     "clearHistory": "Clear",
     "clearSearch": "Clear search",
-    "customEngines": "Custom Engines",
     "episode": "Episode",
     "episodePlaceholder": "E01",
     "hideAdvanced": "Hide Advanced",
     "minSeeders": "Min Seeders",
     "minSize": "Min Size (GB)",
     "placeholderDownloads": "Search {itemType}...",
-    "placeholderSearch": "Search by title or IMDB ID (e.g. imdb:tt0133093)...",
+    "placeholderSearch": "Search by title or IMDb ID",
     "quality": "Quality",
     "qualityAll": "All Qualities",
     "recentSearches": "Recent Searches",
@@ -810,7 +809,11 @@
     "seasonPlaceholder": "S01",
     "showAdvanced": "Show Advanced",
     "year": "Year",
-    "yearPlaceholder": "2024"
+    "yearPlaceholder": "2024",
+    "exampleTitle": "Title",
+    "exampleImdb": "IMDb ID",
+    "exampleEpisode": "Episode (IMDb ID:season:episode)",
+    "exampleAnime": "Anime ID"
   },
   "SearchResults": {
     "actions": {
@@ -821,17 +824,16 @@
       "copyMagnet": "Copy Magnet"
     },
     "cachedOnly": "Cached Only",
-    "hideTorBoxIndexers": "Hide TorBox Indexers",
     "metadata": {
       "cached": "Cached",
-      "days": "days"
+      "seeders": "Seeders"
     },
     "noResults": "No results found",
     "results": "{count} results",
     "sort": {
-      "age": "Most Recent",
-      "seeders": "Most Seeders",
-      "size": "Largest Size"
+      "cached": "Cached first",
+      "seeders": "Most seeders",
+      "size": "Largest size"
     },
     "toast": {
       "magnetCopied": "Magnet link copied to clipboard",
@@ -841,7 +843,35 @@
       "torrentAdded": "Torrent added to TorBox successfully",
       "torrentAddFailed": "Failed to add torrent: {error}",
       "uploadSuccess": "Successfully uploaded {count} {type}",
-      "uploadSuccessPlural": "Successfully uploaded {count} {type}s"
+      "uploadSuccessPlural": "Successfully uploaded {count} {type}s",
+      "copyFailed": "Could not copy the link."
+    },
+    "types": {
+      "movie": "Movie",
+      "series": "Series"
+    },
+    "kinds": {
+      "torrent": "Torrent",
+      "usenet": "Usenet"
+    },
+    "seasonOption": "Season {season}",
+    "episodeOption": "Episode {episode}",
+    "back": "Back",
+    "episode": "Episode",
+    "findStreams": "Find streams",
+    "episodeTag": "S{season} E{episode}",
+    "cacheChecking": "Checking TorBox cache",
+    "cacheFailed": "Could not check the TorBox cache.",
+    "noResponse": "No response",
+    "skippedLinks": "{count, plural, one {# result is a direct link and can't be added to TorBox.} other {# results are direct links and can't be added to TorBox.}}",
+    "noFilteredResults": "No results match the filters.",
+    "showMore": "Show {count} more",
+    "errors": {
+      "noAddons": "Add a Stremio addon to search.",
+      "noTitles": "No titles found. Try another name or an IMDb ID.",
+      "titleSearchFailed": "Title search is not responding. Try an IMDb ID.",
+      "noMatchingAddons": "None of your enabled addons cover this title type.",
+      "addonsFailed": "Your addons did not respond. Try again later."
     }
   },
   "SpeedChart": {
@@ -1114,6 +1144,23 @@
       "title": "System Configuration",
       "loading": "Loading configuration...",
       "note": "Configuration updates require environment variable changes and server restart."
+    }
+  },
+  "SearchAddons": {
+    "title": "Addons",
+    "empty": "Add a Stremio addon to search for streams.",
+    "toggle": "Use {name}",
+    "remove": "Remove {name}",
+    "urlLabel": "Addon manifest URL",
+    "add": "Add",
+    "errors": {
+      "invalid": "Enter a valid addon URL.",
+      "https": "The addon URL must start with https://.",
+      "manifest": "The URL must end in /manifest.json.",
+      "no_streams": "This addon does not provide streams.",
+      "duplicate": "This addon is already added.",
+      "limit": "Remove an addon before adding another.",
+      "unreachable": "Could not load this addon. Check the URL and try again."
     }
   }
 }

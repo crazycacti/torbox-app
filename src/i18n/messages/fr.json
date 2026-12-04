@@ -776,14 +776,13 @@
     "clearFilters": "Effacer les filtres",
     "clearHistory": "Effacer",
     "clearSearch": "Effacer la recherche",
-    "customEngines": "Moteurs personnalisés",
     "episode": "Épisode",
     "episodePlaceholder": "E01",
     "hideAdvanced": "Masquer avancé",
     "minSeeders": "Seeders min.",
     "minSize": "Taille min. (GB)",
     "placeholderDownloads": "Rechercher {itemType}...",
-    "placeholderSearch": "Rechercher par titre ou IMDB ID (e.g. imdb:tt0133093)...",
+    "placeholderSearch": "Rechercher par titre ou ID IMDb",
     "quality": "Qualité",
     "qualityAll": "Toutes les qualités",
     "recentSearches": "Recherches récentes",
@@ -793,7 +792,11 @@
     "seasonPlaceholder": "S01",
     "showAdvanced": "Afficher avancé",
     "year": "Année",
-    "yearPlaceholder": "2024"
+    "yearPlaceholder": "2024",
+    "exampleTitle": "Titre",
+    "exampleImdb": "ID IMDb",
+    "exampleEpisode": "Épisode (ID IMDb:saison:épisode)",
+    "exampleAnime": "ID d'anime"
   },
   "SearchResults": {
     "actions": {
@@ -804,17 +807,16 @@
       "copyMagnet": "Copier l'aimant"
     },
     "cachedOnly": "En cache uniquement",
-    "hideTorBoxIndexers": "Masquer les indexeurs TorBox",
     "metadata": {
       "cached": "Mis en cache",
-      "days": "jours"
+      "seeders": "Seeders"
     },
     "noResults": "Aucun résultat trouvé",
     "results": "{count} résultats",
     "sort": {
-      "age": "Le plus récent",
-      "seeders": "La plupart des seeders",
-      "size": "La plus grande taille"
+      "cached": "En cache d'abord",
+      "seeders": "Plus de seeders",
+      "size": "Plus grande taille"
     },
     "toast": {
       "magnetCopied": "Lien magnétique copié dans le presse-papiers",
@@ -824,7 +826,35 @@
       "torrentAdded": "Torrent ajouté à TorBox avec succès",
       "torrentAddFailed": "Échec de l'ajout du torrent : {erreur}",
       "uploadSuccess": "Téléchargement {count} {type} réussi",
-      "uploadSuccessPlural": "Téléchargement {count} {type}s réussi"
+      "uploadSuccessPlural": "Téléchargement {count} {type}s réussi",
+      "copyFailed": "Impossible de copier le lien."
+    },
+    "types": {
+      "movie": "Film",
+      "series": "Série"
+    },
+    "kinds": {
+      "torrent": "Torrent",
+      "usenet": "Usenet"
+    },
+    "seasonOption": "Saison {season}",
+    "episodeOption": "Épisode {episode}",
+    "back": "Retour",
+    "episode": "Épisode",
+    "findStreams": "Chercher des streams",
+    "episodeTag": "S{season} É{episode}",
+    "cacheChecking": "Vérification du cache TorBox",
+    "cacheFailed": "Impossible de vérifier le cache TorBox.",
+    "noResponse": "Aucune réponse",
+    "skippedLinks": "{count, plural, one {# résultat est un lien direct et ne peut pas être ajouté à TorBox.} other {# résultats sont des liens directs et ne peuvent pas être ajoutés à TorBox.}}",
+    "noFilteredResults": "Aucun résultat ne correspond aux filtres.",
+    "showMore": "Afficher {count} de plus",
+    "errors": {
+      "noAddons": "Ajoutez une extension Stremio pour chercher.",
+      "noTitles": "Aucun titre trouvé. Essayez un autre nom ou un ID IMDb.",
+      "titleSearchFailed": "La recherche de titres ne répond pas. Essayez un ID IMDb.",
+      "noMatchingAddons": "Aucune de vos extensions actives ne couvre ce type de titre.",
+      "addonsFailed": "Vos extensions n'ont pas répondu. Réessayez plus tard."
     }
   },
   "SpeedChart": {
@@ -1041,5 +1071,22 @@
     "hideSensitive": "Masquer le contenu sensible",
     "showSensitive": "Afficher le contenu sensible",
     "tableView": "Vue en tableau"
+  },
+  "SearchAddons": {
+    "title": "Extensions",
+    "empty": "Ajoutez une extension Stremio pour chercher des streams.",
+    "toggle": "Utiliser {name}",
+    "remove": "Retirer {name}",
+    "urlLabel": "URL du manifeste de l'extension",
+    "add": "Ajouter",
+    "errors": {
+      "invalid": "Saisissez une URL d'extension valide.",
+      "https": "L'URL de l'extension doit commencer par https://.",
+      "manifest": "L'URL doit se terminer par /manifest.json.",
+      "no_streams": "Cette extension ne fournit pas de streams.",
+      "duplicate": "Cette extension est déjà ajoutée.",
+      "limit": "Retirez une extension avant d'en ajouter une autre.",
+      "unreachable": "Impossible de charger cette extension. Vérifiez l'URL et réessayez."
+    }
   }
 }

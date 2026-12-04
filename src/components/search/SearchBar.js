@@ -3,16 +3,11 @@ import { useState, useEffect, useRef } from 'react';
 import { useSearchStore } from '@/store/searchStore';
 import Dropdown from '@/components/shared/Dropdown';
 import Icons from '@/components/icons';
+import AddonManager from '@/components/search/AddonManager';
 import { useTranslations } from 'next-intl';
 
-const DEFAULT_SEARCH_OPTIONS = [
-  { value: 'torrents', labelKey: 'itemTypes.Torrents' },
-  { value: 'usenet', labelKey: 'itemTypes.Usenet' },
-];
-
-export default function SearchBar({ searchTypeOptions: searchTypeOptionsProp }) {
+export default function SearchBar() {
   const t = useTranslations('SearchBar');
-  const commonT = useTranslations('Common');
   const [localQuery, setLocalQuery] = useState('');
   const [showHistory, setShowHistory] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -20,10 +15,6 @@ export default function SearchBar({ searchTypeOptions: searchTypeOptionsProp }) 
 
   const {
     setQuery,
-    searchType,
-    setSearchType,
-    includeCustomEngines,
-    setIncludeCustomEngines,
     searchHistory,
     showAdvancedOptions,
     setShowAdvancedOptions,
@@ -44,22 +35,6 @@ export default function SearchBar({ searchTypeOptions: searchTypeOptionsProp }) 
     setSeedersFilter,
     clearFilters,
   } = useSearchStore();
-
-  // Resolve options: use prop when provided (permission-filtered), else default with both types
-  const searchTypeOptions = searchTypeOptionsProp ?? DEFAULT_SEARCH_OPTIONS;
-  const SEARCH_OPTIONS = searchTypeOptions.map((opt) => ({
-    value: opt.value,
-    label: opt.labelKey ? commonT(opt.labelKey) : opt.label,
-  }));
-
-  const allowedValues = SEARCH_OPTIONS.map((o) => o.value);
-
-  // If current searchType is not in allowed options, switch to first available
-  useEffect(() => {
-    if (allowedValues.length > 0 && !allowedValues.includes(searchType)) {
-      setSearchType(allowedValues[0]);
-    }
-  }, [searchTypeOptionsProp, searchType, setSearchType]);
 
   // Load search history on mount
   useEffect(() => {
@@ -91,12 +66,10 @@ export default function SearchBar({ searchTypeOptions: searchTypeOptionsProp }) 
   ];
 
   const SEARCH_SUGGESTIONS = [
-    { label: 'IMDB Search', example: 'imdb:tt0133093' },
-    { label: 'TVDB Search', example: 'tvdb:12345' },
-    { label: 'Anime Search', example: 'jikan:12345' },
-    { label: 'TV Show Search', example: 'Breaking Bad' },
-    { label: 'Movie Search', example: 'Inception' },
-    { label: 'Year Search', example: 'Inception (2010)' },
+    { label: t('exampleTitle'), example: 'Inception' },
+    { label: t('exampleImdb'), example: 'tt0133093' },
+    { label: t('exampleEpisode'), example: 'tt0903747:1:1' },
+    { label: t('exampleAnime'), example: 'kitsu:1' },
   ];
 
   const handleChange = (e) => {
@@ -116,11 +89,6 @@ export default function SearchBar({ searchTypeOptions: searchTypeOptionsProp }) 
       setShowHistory(false);
       setShowSuggestions(false);
     }
-  };
-
-  const handleCustomEnginesClick = () => {
-    setIncludeCustomEngines(!includeCustomEngines);
-    handleSearch();
   };
 
   const handleHistoryClick = (historyItem) => {
@@ -143,13 +111,6 @@ export default function SearchBar({ searchTypeOptions: searchTypeOptionsProp }) 
     <div className="flex flex-col gap-4 mt-4" ref={searchRef}>
       {/* Main Search Bar */}
       <div className="relative flex gap-2">
-        <div className="w-32">
-          <Dropdown
-            options={SEARCH_OPTIONS}
-            value={searchType}
-            onChange={setSearchType}
-          />
-        </div>
         <div className="relative flex-1">
           <input
             type="text"
@@ -193,7 +154,7 @@ export default function SearchBar({ searchTypeOptions: searchTypeOptionsProp }) 
             hover:bg-accent/90 dark:hover:bg-accent-dark/90 transition-colors
             focus:outline-none focus:ring-2 focus:ring-accent/20 dark:focus:ring-accent-dark/20"
         >
-          {t('search') || 'Search'}
+          {t('search')}
         </button>
       </div>
 
@@ -250,30 +211,8 @@ export default function SearchBar({ searchTypeOptions: searchTypeOptionsProp }) 
         </div>
       )}
 
-      {/* Quick Options */}
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-4">
-          <label className="flex items-center gap-2">
-            <span className="flex items-center gap-1 text-sm text-primary-text/70 dark:text-primary-text-dark/70">
-              <Icons.Cog className="h-4 w-4" />
-              {t('customEngines')}
-            </span>
-            <div
-              className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer
-                ${
-                  includeCustomEngines
-                    ? 'bg-accent dark:bg-accent-dark'
-                    : 'bg-border dark:bg-border-dark'
-                }`}
-              onClick={handleCustomEnginesClick}
-            >
-              <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform
-                  ${includeCustomEngines ? 'translate-x-4' : 'translate-x-1'}`}
-              />
-            </div>
-          </label>
-
           <button
             onClick={() => setShowAdvancedOptions(!showAdvancedOptions)}
             className="flex items-center gap-1 text-sm text-primary-text/70 dark:text-primary-text-dark/70 hover:text-primary-text dark:hover:text-primary-text-dark transition-colors"
@@ -283,6 +222,8 @@ export default function SearchBar({ searchTypeOptions: searchTypeOptionsProp }) 
           </button>
         </div>
       </div>
+
+      <AddonManager />
 
       {/* Advanced Filter Options */}
       {showAdvancedOptions && (

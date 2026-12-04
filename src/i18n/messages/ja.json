@@ -776,14 +776,13 @@
     "clearFilters": "フィルターをクリア",
     "clearHistory": "クリア",
     "clearSearch": "検索をクリア",
-    "customEngines": "カスタムエンジン",
     "episode": "エピソード",
     "episodePlaceholder": "E01",
     "hideAdvanced": "詳細を隠す",
     "minSeeders": "最小シーダー",
     "minSize": "最小サイズ (GB)",
     "placeholderDownloads": "{itemType} を検索...",
-    "placeholderSearch": "タイトルまたはIMDB ID (e.g. imdb:tt0133093) で検索...",
+    "placeholderSearch": "タイトルまたは IMDb ID で検索",
     "quality": "品質",
     "qualityAll": "すべての品質",
     "recentSearches": "最近の検索",
@@ -793,7 +792,11 @@
     "seasonPlaceholder": "S01",
     "showAdvanced": "詳細を表示",
     "year": "年",
-    "yearPlaceholder": "2024"
+    "yearPlaceholder": "2024",
+    "exampleTitle": "タイトル",
+    "exampleImdb": "IMDb ID",
+    "exampleEpisode": "エピソード（IMDb ID:シーズン:話数）",
+    "exampleAnime": "アニメ ID"
   },
   "SearchResults": {
     "actions": {
@@ -804,17 +807,16 @@
       "copyMagnet": "マグネットリンクをコピー"
     },
     "cachedOnly": "キャッシュのみ",
-    "hideTorBoxIndexers": "TorBoxのインデックスを非表示にする",
     "metadata": {
       "cached": "キャッシュ",
-      "days": "日"
+      "seeders": "シーダー"
     },
     "noResults": "該当なし",
     "results": "{count} 件ヒット",
     "sort": {
-      "age": "最新",
-      "seeders": "最多シーダー",
-      "size": "最大サイズ"
+      "cached": "キャッシュ済みを優先",
+      "seeders": "シーダー数順",
+      "size": "サイズの大きい順"
     },
     "toast": {
       "magnetCopied": "マグネットリンクがクリップボードにコピーされました",
@@ -824,7 +826,35 @@
       "torrentAdded": "TorrentがTorBoxに正常に追加されました",
       "torrentAddFailed": "Torrentの追加に失敗しました: {error}",
       "uploadSuccess": "正常に {count} {type} がアップロードされました",
-      "uploadSuccessPlural": "正常に {count} {type}s がアップロードされました"
+      "uploadSuccessPlural": "正常に {count} {type}s がアップロードされました",
+      "copyFailed": "リンクをコピーできませんでした。"
+    },
+    "types": {
+      "movie": "映画",
+      "series": "シリーズ"
+    },
+    "kinds": {
+      "torrent": "Torrent",
+      "usenet": "Usenet"
+    },
+    "seasonOption": "シーズン {season}",
+    "episodeOption": "第 {episode} 話",
+    "back": "戻る",
+    "episode": "エピソード",
+    "findStreams": "ストリームを検索",
+    "episodeTag": "S{season} E{episode}",
+    "cacheChecking": "TorBox キャッシュを確認中",
+    "cacheFailed": "TorBox キャッシュを確認できませんでした。",
+    "noResponse": "応答なし",
+    "skippedLinks": "{count} 件は直接リンクのため TorBox に追加できません。",
+    "noFilteredResults": "フィルターに一致する結果はありません。",
+    "showMore": "さらに {count} 件を表示",
+    "errors": {
+      "noAddons": "検索するには Stremio アドオンを追加してください。",
+      "noTitles": "タイトルが見つかりません。別の名前か IMDb ID をお試しください。",
+      "titleSearchFailed": "タイトル検索が応答しません。IMDb ID をお試しください。",
+      "noMatchingAddons": "有効なアドオンはこの種類のタイトルに対応していません。",
+      "addonsFailed": "アドオンが応答しませんでした。後でもう一度お試しください。"
     }
   },
   "SpeedChart": {
@@ -1041,5 +1071,22 @@
     "hideSensitive": "機密コンテンツを隠す",
     "showSensitive": "機密コンテンツを表示する",
     "tableView": "テーブルビュー"
+  },
+  "SearchAddons": {
+    "title": "アドオン",
+    "empty": "ストリームを検索するには Stremio アドオンを追加してください。",
+    "toggle": "{name} を使用",
+    "remove": "{name} を削除",
+    "urlLabel": "アドオンのマニフェスト URL",
+    "add": "追加",
+    "errors": {
+      "invalid": "有効なアドオン URL を入力してください。",
+      "https": "アドオン URL は https:// で始まる必要があります。",
+      "manifest": "URL は /manifest.json で終わる必要があります。",
+      "no_streams": "このアドオンはストリームを提供していません。",
+      "duplicate": "このアドオンは追加済みです。",
+      "limit": "別のアドオンを追加する前に、いずれかを削除してください。",
+      "unreachable": "アドオンを読み込めませんでした。URL を確認して再試行してください。"
+    }
   }
 }

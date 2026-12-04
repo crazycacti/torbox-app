@@ -8,12 +8,38 @@ import * as Sentry from '@sentry/nextjs';
 const isEnabled = process.env.SENTRY_ENABLED === 'true' || process.env.NEXT_PUBLIC_SENTRY_ENABLED === 'true';
 const dsn = process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN;
 
+function isSameOriginUrl(url: unknown): boolean {
+  if (typeof url !== 'string') return true;
+  try {
+    return new URL(url, window.location.origin).origin === window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
 if (isEnabled && dsn) {
   Sentry.init({
     dsn,
 
     // Add optional integrations for additional features
-    integrations: [Sentry.replayIntegration()],
+    integrations: [
+      Sentry.browserTracingIntegration({
+        shouldCreateSpanForRequest: (url) => isSameOriginUrl(url),
+      }),
+      Sentry.replayIntegration({
+        beforeAddRecordingEvent: (event) => {
+          const payload = event.data?.payload;
+          const description =
+            payload && typeof payload === 'object' && 'description' in payload ? payload.description : undefined;
+          return event.data?.tag === 'performanceSpan' && !isSameOriginUrl(description) ? null : event;
+        },
+      }),
+    ],
+
+    beforeBreadcrumb: (breadcrumb) =>
+      (breadcrumb.category === 'fetch' || breadcrumb.category === 'xhr') && !isSameOriginUrl(breadcrumb.data?.url)
+        ? null
+        : breadcrumb,
 
     // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
     tracesSampleRate: parseFloat(process.env.SENTRY_TRACES_SAMPLE_RATE || '0.1'),

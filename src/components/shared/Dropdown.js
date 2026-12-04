@@ -41,6 +41,7 @@ export default function Dropdown({
   return (
     <div className="relative" ref={dropdownRef}>
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={`flex items-center justify-between w-full p-2 text-sm rounded 
           bg-transparent border border-border dark:border-border-dark 
@@ -71,6 +72,7 @@ export default function Dropdown({
         >
           {options.map((option) => (
             <button
+              type="button"
               key={option.label}
               onClick={() => {
                 const newValue =

@@ -251,15 +251,6 @@ class ApiClient {
     });
   }
 
-  async checkCachedTorrents(hashes, format = 'object', listFiles = false) {
-    const hashParam = Array.isArray(hashes) ? hashes.join(',') : hashes;
-    return this.get('/api/torrents/checkcached', {
-      hash: hashParam,
-      format,
-      list_files: listFiles,
-    });
-  }
-
   async getTorrentInfo(hash, timeout = 10) {
     return this.get('/api/torrents/torrentinfo', {
       hash,
