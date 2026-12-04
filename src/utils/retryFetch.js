@@ -75,19 +75,33 @@ export async function retryFetch(url, options = {}) {
       lastStatus = response.status;
 
       if (!response.ok) {
-        // For 502, 503, 504 errors, we want to retry
         if ([502, 503, 504, 429].includes(response.status)) {
           lastError = new Error(`HTTP error! status: ${response.status}`);
           retries++;
           if (retries < maxRetries) {
-            // Exponential backoff for server errors
             const backoffDelay = delayMs * Math.pow(2, retries - 1);
             await new Promise((resolve) => setTimeout(resolve, backoffDelay));
             continue;
           }
-        } else {
-          throw new Error(`HTTP error! status: ${response.status}`);
+          const retryAfterSeconds = Number(response.headers.get('Retry-After'));
+          return {
+            success: false,
+            status: response.status,
+            error: lastError.message,
+            userMessage: getErrorMessage(lastError, response.status, url),
+            ...(Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0 && { retryAfterSeconds }),
+          };
         }
+        const errorBody = await response.json().catch(() => ({}));
+        return {
+          success: false,
+          status: response.status,
+          error: errorBody.error || `HTTP error! status: ${response.status}`,
+          detail: errorBody.detail,
+          userMessage:
+            errorBody.detail ||
+            getErrorMessage(new Error(`HTTP error! status: ${response.status}`), response.status, url),
+        };
       }
 
       const data = await response.json();

@@ -42,13 +42,17 @@ export async function createDownloadDirect(type, apiKey, formData) {
     const data = await safeJsonParse(response);
 
     if (!response.ok || data.success === false) {
+      const retryAfter = response.headers.get('Retry-After');
       return Response.json(
         {
           success: false,
           error: data.error || `API responded with status: ${response.status}`,
           detail: data.detail,
         },
-        { status: response.ok ? 502 : response.status },
+        {
+          status: response.ok ? 422 : response.status,
+          headers: retryAfter ? { 'Retry-After': retryAfter } : undefined,
+        },
       );
     }
 

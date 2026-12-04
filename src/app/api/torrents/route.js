@@ -69,7 +69,7 @@ export async function GET(request) {
       Vary: 'Authorization',
     };
 
-    if (delta && cursor && apiKey) {
+    if (delta && cursor && apiKey && mergedData.success) {
       const cached = getCached(apiKey, CACHE_TYPE, cursor);
       if (cached) {
         const deltaResult = computeDelta(cached.data, mergedData.data);
@@ -87,7 +87,7 @@ export async function GET(request) {
       }
     }
 
-    if (apiKey) {
+    if (apiKey && mergedData.success) {
       const newCursor = setCached(apiKey, CACHE_TYPE, mergedData.data, cursor);
       return Response.json({ ...mergedData, cursor: newCursor }, { headers: cacheHeaders });
     }

@@ -13,7 +13,7 @@ export async function GET(req) {
   const apiKey = headersList.get('x-api-key');
   const { searchParams } = new URL(req.url);
   const rawQuery = searchParams.get('query')?.trim();
-  const query = BARE_IMDB_ID.test(rawQuery || '') ? `imdb:${rawQuery}` : rawQuery;
+  const query = BARE_IMDB_ID.test(rawQuery || '') ? `imdb:${rawQuery.toLowerCase()}` : rawQuery;
   const searchUserEngines = searchParams.get('search_user_engines') === 'true';
   const season = searchParams.get('season');
   const episode = searchParams.get('episode');

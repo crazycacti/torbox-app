@@ -11,6 +11,7 @@ import SystemStatusPanel from '@/components/shared/SystemStatusPanel';
 import Icons from '@/components/icons';
 
 const HEALTH_CHECK_INTERVAL = 60000;
+const HEALTH_CHECK_SLACK_MS = 1000;
 
 export default function SystemStatusIndicator({ apiKey, className = '' }) {
   const t = useTranslations('SystemStatus');
@@ -37,18 +38,16 @@ export default function SystemStatusIndicator({ apiKey, className = '' }) {
   useEffect(() => {
     performHealthCheck(apiKey);
 
-    const interval = setInterval(() => {
-      if (document.hidden || isPollingPaused()) return;
-      performHealthCheck(apiKey);
-    }, HEALTH_CHECK_INTERVAL);
-
-    const handleVisibilityChange = () => {
+    const checkIfStale = () => {
       if (document.hidden || isPollingPaused()) return;
       const { lastCheck } = useHealthStore.getState();
-      if (!lastCheck || Date.now() - lastCheck.getTime() >= HEALTH_CHECK_INTERVAL) {
+      if (!lastCheck || Date.now() - lastCheck.getTime() >= HEALTH_CHECK_INTERVAL - HEALTH_CHECK_SLACK_MS) {
         performHealthCheck(apiKey);
       }
     };
+
+    const interval = setInterval(checkIfStale, HEALTH_CHECK_INTERVAL);
+    const handleVisibilityChange = checkIfStale;
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {

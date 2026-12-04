@@ -211,7 +211,7 @@ class AdminApiClient {
     if (!response.ok) {
       throw new Error(`Backup download failed with status ${response.status}`);
     }
-    return URL.createObjectURL(await response.blob());
+    return response.blob();
   }
 
   async vacuumDatabase(authId) {

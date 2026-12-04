@@ -10,13 +10,24 @@ import { createHash } from 'crypto';
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 const GZIP_LEVEL = 6; // balance of speed vs ratio
 const MAX_ENTRIES = 1000;
+const MAX_CURSORS_PER_LIST = 4;
 
 /** @type {Map<string, { compressedData: Buffer, cursor: string, lastAccess: number }>} */
 const cache = new Map();
 
+function listPrefix(apiKey, type) {
+  return `${createHash('sha256').update(apiKey).digest('hex')}:${type}:`;
+}
+
 function cacheKey(apiKey, type, cursor) {
-  const keyHash = createHash('sha256').update(apiKey).digest('hex');
-  return `${keyHash}:${type}:${cursor}`;
+  return listPrefix(apiKey, type) + cursor;
+}
+
+function trimList(prefix) {
+  const keys = [...cache.keys()].filter((key) => key.startsWith(prefix));
+  for (const key of keys.slice(0, Math.max(0, keys.length - MAX_CURSORS_PER_LIST + 1))) {
+    cache.delete(key);
+  }
 }
 
 function compressData(data) {
@@ -96,6 +107,7 @@ function setCached(apiKey, type, data, previousCursor) {
   if (previousCursor) {
     cache.delete(cacheKey(apiKey, type, previousCursor));
   }
+  trimList(listPrefix(apiKey, type));
   while (cache.size >= MAX_ENTRIES) {
     cache.delete(cache.keys().next().value);
   }

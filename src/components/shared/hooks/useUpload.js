@@ -6,6 +6,9 @@ import { retryFetch } from '@/utils/retryFetch';
 import { useUploaderStore } from '@/store/uploaderStore';
 import { isBackendAvailable } from '@/store/backendModeStore';
 
+const RATE_LIMIT_FALLBACK_WAIT_SECONDS = 60;
+const RATE_LIMIT_MAX_WAIT_SECONDS = 120;
+
 // Local storage keys
 const STORAGE_KEY = 'torrent-upload-options';
 const SHOW_OPTIONS_KEY = 'uploader-options-expanded';
@@ -486,7 +489,13 @@ export const useUpload = (apiKey, assetType = 'torrents') => {
 
         updateItemStatus(idx, 'processing');
 
-        const result = await uploadItem(item);
+        let result = await uploadItem(item);
+
+        if (!result.success && result.status === 429) {
+          const waitSeconds = Math.min(result.retryAfterSeconds ?? RATE_LIMIT_FALLBACK_WAIT_SECONDS, RATE_LIMIT_MAX_WAIT_SECONDS);
+          await new Promise((resolve) => setTimeout(resolve, waitSeconds * 1000));
+          result = await uploadItem(item);
+        }
 
         if (result.success) {
           updateItemStatus(idx, 'success');

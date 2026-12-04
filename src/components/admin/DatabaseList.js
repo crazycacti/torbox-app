@@ -40,18 +40,7 @@ export default function DatabaseList({ databases }) {
         backupFilename = backupsResult.backups[0].filename;
       }
 
-      // Get download URL
-      const downloadUrl = await adminApiClient.downloadBackup(authId, backupFilename);
-
-      // Fetch the file as a blob
-      const response = await fetch(downloadUrl);
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Download failed' }));
-        throw new Error(errorData.error || `HTTP ${response.status}`);
-      }
-
-      // Create blob and download
-      const blob = await response.blob();
+      const blob = await adminApiClient.downloadBackup(authId, backupFilename);
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;

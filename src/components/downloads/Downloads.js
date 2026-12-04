@@ -42,6 +42,7 @@ import {
 import { useBackendMode } from '@/hooks/useBackendMode';
 
 const NOTIFICATIONS_POLL_INTERVAL_MS = 120000;
+const NOTIFICATIONS_POLL_SLACK_MS = 1000;
 
 export default function Downloads({ apiKey }) {
   const setPauseReason = usePollingPauseStore((state) => state.setPauseReason);
@@ -289,6 +290,9 @@ export default function Downloads({ apiKey }) {
         if (document.hidden || isPollingPaused()) {
           return;
         }
+        if (Date.now() - lastFetchAt < NOTIFICATIONS_POLL_INTERVAL_MS - NOTIFICATIONS_POLL_SLACK_MS) {
+          return;
+        }
         const { isPolling } = useNotificationsStore.getState();
         if (isPolling) {
           lastFetchAt = Date.now();
@@ -299,9 +303,7 @@ export default function Downloads({ apiKey }) {
       const interval = setInterval(pollNotifications, NOTIFICATIONS_POLL_INTERVAL_MS);
 
       const handleVisibilityChange = () => {
-        if (!document.hidden && Date.now() - lastFetchAt >= NOTIFICATIONS_POLL_INTERVAL_MS) {
-          pollNotifications();
-        }
+        pollNotifications();
       };
       document.addEventListener('visibilitychange', handleVisibilityChange);
 

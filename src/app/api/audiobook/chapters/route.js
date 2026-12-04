@@ -141,102 +141,102 @@ export async function POST(request) {
       { status: 429, headers: { 'Retry-After': '10' } }
     );
   }
-
-  let ffprobePath;
-  try {
-    ffprobePath = await getFfprobePath();
-  } catch (err) {
-    console.error('Audiobook chapters: ffprobe bootstrap failed', stripUrls(err.message));
-    return NextResponse.json(
-      {
-        success: false,
-        error: 'Chapter extraction unavailable',
-        code: 'FFPROBE_UNAVAILABLE',
-        hint: 'Set FFPROBE_PATH to your ffprobe binary or allow auto-download. See DEPLOYMENT.md.',
-      },
-      { status: 503 }
-    );
-  }
-
-  let resolved;
-  try {
-    resolved = await resolveStreamUrl(apiKey, assetType, id, fileId);
-  } catch {
-    resolved = { status: 502, error: 'TORBOX_UNREACHABLE' };
-  }
-  if (!resolved.url) {
-    return NextResponse.json(
-      { success: false, error: 'Could not get a stream link from TorBox', code: resolved.error },
-      { status: resolved.status }
-    );
-  }
-  const cdnUrl = resolved.url;
-
   runningFfprobe += 1;
-  const result = await new Promise((resolve, reject) => {
-    const proc = spawn(
-      ffprobePath,
-      ['-v', 'error', '-protocol_whitelist', 'https,tls,tcp', '-print_format', 'json', '-show_chapters', cdnUrl],
-      { stdio: ['ignore', 'pipe', 'pipe'] }
-    );
-
-    let stdout = '';
-    let stderr = '';
-    proc.stdout?.on('data', (d) => {
-      stdout += d.toString();
-    });
-    proc.stderr?.on('data', (d) => {
-      stderr += d.toString();
-    });
-
-    const timeout = setTimeout(() => {
-      proc.kill('SIGKILL');
-      reject(new Error('ffprobe timed out'));
-    }, FFPROBE_TIMEOUT_MS);
-
-    proc.on('close', (code) => {
-      clearTimeout(timeout);
-      if (code === 0) {
-        try {
-          const json = JSON.parse(stdout);
-          const chapters = (json.chapters || []).map((ch) => {
-            const start = ch.start_time != null ? Number(ch.start_time) : 0;
-            const title =
-              ch.tags && typeof ch.tags.title === 'string'
-                ? ch.tags.title
-                : ch.title || `Chapter ${ch.id != null ? ch.id + 1 : ''}`.trim();
-            return { title, startSeconds: start };
-          });
-          resolve(chapters);
-        } catch (e) {
-          reject(new Error('Invalid ffprobe output: ' + (e.message || 'parse error')));
-        }
-      } else {
-        reject(new Error(stderr || `ffprobe exited with code ${code}`));
-      }
-    });
-    proc.on('error', (err) => {
-      clearTimeout(timeout);
-      reject(err);
-    });
-  })
-    .catch((err) => ({ rawMessage: stripUrls(err.message) || 'Chapter extraction failed' }))
-    .finally(() => {
-      runningFfprobe -= 1;
-    });
-
-  if (result && result.rawMessage) {
-    const msg = result.rawMessage;
-    const { code, error, hint } = classifyExtractionError(msg);
-    if (code !== 'TIMEOUT') {
-      console.error('Audiobook chapters: ffprobe error', { id, fileId, code, message: msg });
+  try {
+    let ffprobePath;
+    try {
+      ffprobePath = await getFfprobePath();
+    } catch (err) {
+      console.error('Audiobook chapters: ffprobe bootstrap failed', stripUrls(err.message));
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Chapter extraction unavailable',
+          code: 'FFPROBE_UNAVAILABLE',
+          hint: 'Set FFPROBE_PATH to your ffprobe binary or allow auto-download. See DEPLOYMENT.md.',
+        },
+        { status: 503 }
+      );
     }
-    const status =
-      code === 'ACCESS_DENIED' ? 401 : code === 'FFPROBE_NOT_FOUND' ? 503 : 500;
-    return NextResponse.json({ success: false, error, code, hint }, { status });
-  }
 
-  const chapters = Array.isArray(result) ? result : [];
-  await setChapterCache(owner, id, fileId, chapters);
-  return NextResponse.json({ chapters });
+    let resolved;
+    try {
+      resolved = await resolveStreamUrl(apiKey, assetType, id, fileId);
+    } catch {
+      resolved = { status: 502, error: 'TORBOX_UNREACHABLE' };
+    }
+    if (!resolved.url) {
+      return NextResponse.json(
+        { success: false, error: 'Could not get a stream link from TorBox', code: resolved.error },
+        { status: resolved.status }
+      );
+    }
+    const cdnUrl = resolved.url;
+
+    const result = await new Promise((resolve, reject) => {
+      const proc = spawn(
+        ffprobePath,
+        ['-v', 'error', '-protocol_whitelist', 'https,tls,tcp', '-print_format', 'json', '-show_chapters', cdnUrl],
+        { stdio: ['ignore', 'pipe', 'pipe'] }
+      );
+
+      let stdout = '';
+      let stderr = '';
+      proc.stdout?.on('data', (d) => {
+        stdout += d.toString();
+      });
+      proc.stderr?.on('data', (d) => {
+        stderr += d.toString();
+      });
+
+      const timeout = setTimeout(() => {
+        proc.kill('SIGKILL');
+        reject(new Error('ffprobe timed out'));
+      }, FFPROBE_TIMEOUT_MS);
+
+      proc.on('close', (code) => {
+        clearTimeout(timeout);
+        if (code === 0) {
+          try {
+            const json = JSON.parse(stdout);
+            const chapters = (json.chapters || []).map((ch) => {
+              const start = ch.start_time != null ? Number(ch.start_time) : 0;
+              const title =
+                ch.tags && typeof ch.tags.title === 'string'
+                  ? ch.tags.title
+                  : ch.title || `Chapter ${ch.id != null ? ch.id + 1 : ''}`.trim();
+              return { title, startSeconds: start };
+            });
+            resolve(chapters);
+          } catch (e) {
+            reject(new Error('Invalid ffprobe output: ' + (e.message || 'parse error')));
+          }
+        } else {
+          reject(new Error(stderr || `ffprobe exited with code ${code}`));
+        }
+      });
+      proc.on('error', (err) => {
+        clearTimeout(timeout);
+        reject(err);
+      });
+    })
+      .catch((err) => ({ rawMessage: stripUrls(err.message) || 'Chapter extraction failed' }));
+
+    if (result && result.rawMessage) {
+      const msg = result.rawMessage;
+      const { code, error, hint } = classifyExtractionError(msg);
+      if (code !== 'TIMEOUT') {
+        console.error('Audiobook chapters: ffprobe error', { id, fileId, code, message: msg });
+      }
+      const status =
+        code === 'ACCESS_DENIED' ? 401 : code === 'FFPROBE_NOT_FOUND' ? 503 : 500;
+      return NextResponse.json({ success: false, error, code, hint }, { status });
+    }
+
+    const chapters = Array.isArray(result) ? result : [];
+    await setChapterCache(owner, id, fileId, chapters);
+    return NextResponse.json({ chapters });
+  } finally {
+    runningFfprobe -= 1;
+  }
 }

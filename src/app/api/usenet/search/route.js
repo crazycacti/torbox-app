@@ -12,7 +12,7 @@ export async function GET(req) {
   const apiKey = headersList.get('x-api-key');
   const { searchParams } = new URL(req.url);
   const rawQuery = searchParams.get('query')?.trim();
-  const query = BARE_IMDB_ID.test(rawQuery || '') ? `imdb:${rawQuery}` : rawQuery;
+  const query = BARE_IMDB_ID.test(rawQuery || '') ? `imdb:${rawQuery.toLowerCase()}` : rawQuery;
   const searchUserEngines = searchParams.get('search_user_engines') === 'true';
 
   if (!query) {
@@ -64,7 +64,10 @@ export async function GET(req) {
     let errorMessage = 'Failed to search usenet';
     let statusCode = 500;
     
-    if (error.message.includes('502')) {
+    if (error.name === 'TimeoutError') {
+      errorMessage = 'TorBox search servers are taking too long to respond. Please try again in a few minutes.';
+      statusCode = 504;
+    } else if (error.message.includes('502')) {
       errorMessage = 'TorBox search servers are temporarily unavailable. Please try again in a few minutes.';
       statusCode = 502;
     } else if (error.message.includes('503')) {
@@ -73,7 +76,7 @@ export async function GET(req) {
     } else if (error.message.includes('504')) {
       errorMessage = 'TorBox search servers are taking too long to respond. Please try again in a few minutes.';
       statusCode = 504;
-    } else if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
+    } else if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch') || error.message === 'fetch failed') {
       errorMessage = 'Unable to connect to TorBox search servers. Please check your internet connection and try again.';
       statusCode = 503;
     } else if (error.message.includes('401')) {

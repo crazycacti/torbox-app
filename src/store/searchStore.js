@@ -239,7 +239,7 @@ export const useSearchStore = create((set, get) => ({
     set({ loading: true, error: null });
     try {
       const searchParams = new URLSearchParams({
-        query: encodeURIComponent(query),
+        query,
         search_user_engines: includeCustomEngines.toString(),
       });
 
