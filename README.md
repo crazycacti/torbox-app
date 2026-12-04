@@ -185,4 +185,4 @@ This program is free software: you can redistribute it and/or modify it under th
 
 This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more details.
 
-Built with ❤️ for the TorBox community.
+This repository is a fork of [jittarao/torbox-app](https://github.com/jittarao/torbox-app). Changes made in this fork are released under the same license.
