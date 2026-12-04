@@ -89,7 +89,7 @@ RUN echo "=== Standalone output structure ===" && \
 
 # Stage 3: Runner - Production runtime image
 # Minimal image containing only what's needed to run the application
-FROM node:24-alpine AS runner
+FROM node:26-alpine AS runner
 WORKDIR /app
 
 # Disable Next.js telemetry in production runtime
